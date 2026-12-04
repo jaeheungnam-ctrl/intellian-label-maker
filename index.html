@@ -1128,33 +1128,45 @@ body{font-family:var(--font-body); letter-spacing:-.005em;}
 .nav-fold-inner{min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:2px; margin-left:10px; padding-left:6px; border-left:1px solid var(--border);}
 .nav-fold-inner .navbtn{white-space:nowrap; letter-spacing:-.01em; gap:7px; padding:8px 10px;}
 @media (min-width:761px){
-  .sidebar{width:500px; flex:0 0 500px; position:sticky;}
-  #navList{display:block; column-count:2; column-gap:16px; overflow:visible;}
-  #navList .nav-folder{break-inside:avoid; margin:0 0 8px;}
-  .sidebar-foot{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; align-items:start;}
-  .sidebar-foot .user-box{margin:0;}
-  .sidebar-foot .sync{grid-column:1 / -1; padding:2px 4px;}
-  .sidebar-foot > .resetbtn{margin-top:0;}
-  .nav-edit-btn{align-self:flex-start;}
-  .nav-pin{position:absolute; top:26px; right:22px; z-index:2; width:30px; height:30px; border-radius:50%; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:13px; line-height:1; display:grid; place-items:center; box-shadow:var(--shadow-1); transition:transform .15s;}
-  .nav-pin:hover{transform:scale(1.08);}
-  .sidebar .brand{padding-right:48px;}
+  .sidebar{width:336px; flex:0 0 336px; position:sticky; padding:18px 14px 14px;}
+  /* 맨 위: 📌 + 로고 한 줄 */
+  .nav-pin{position:absolute; top:20px; left:14px; z-index:2; width:34px; height:46px; border-radius:14px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:14px; line-height:1; display:grid; place-items:center; transition:background .15s, border-color .15s;}
+  .nav-pin:hover{border-color:var(--ink);}
+  .nav-pin[aria-pressed="true"]{background:var(--primary-tint, var(--paper));}
+  .sidebar .brand{margin-left:42px; width:calc(100% - 42px); min-height:46px; padding:9px 12px; margin-bottom:12px;}
+  .brand-word{font-size:13px;} .brand-sub{font-size:10.5px;}
+  /* 메뉴: 한 단, 줄 조금 낮게 */
+  #navList{display:flex; flex-direction:column; gap:0; overflow:visible;}
+  #navList .nav-folder{margin:0 0 4px;}
+  .nav-fold-hd{padding:5px 10px 2px; font-size:11px;}
+  .nav-fold-inner .navbtn, #navList .navbtn{padding:5px 10px; font-size:12.5px; gap:8px;}
+  #navList .navbtn .nav-ico{font-size:13px;}
+  .nav-edit-btn{align-self:flex-start; margin-top:2px; padding:4px 10px; font-size:11px;}
+  /* 아래: 작업자 한 줄 · 링크 한 줄 · 동기화+알림+다크 한 줄 */
+  .sidebar-foot{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; align-items:center; padding-top:10px;}
+  .sidebar-foot .user-box{grid-column:1 / -1; margin:0; padding:8px 10px; display:flex; align-items:center; gap:8px;}
+  .sidebar-foot .user-box-label{display:none;}
+  .sidebar-foot .user-box .user-row{flex:1; min-width:0;}
+  .sidebar-foot .user-box .cur-user-who{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;}
+  .sidebar-foot .user-box .resetbtn{width:auto; margin:0; padding:5px 10px; white-space:nowrap;}
+  .sidebar-foot #shareBox{display:grid !important; grid-template-columns:1fr 1fr; gap:6px;} .sidebar-foot #shareBox[style*="none"]{display:none !important;} .sidebar-foot #shareBox select{grid-column:1 / -1; margin:0;} .sidebar-foot #shareBox .resetbtn{margin:0; padding:5px 8px; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sidebar-foot .sync{padding:2px 4px; white-space:nowrap; overflow:hidden;}
+  .sidebar-foot > .resetbtn{width:auto; margin:0; padding:5px 10px; white-space:nowrap;}
   /* 고정 해제: 아이콘 줄 */
   body.nav-rail .app{padding-left:64px;}
   body.nav-rail .sidebar{position:fixed; left:0; top:0; z-index:45; height:100vh; transition:width .18s ease, box-shadow .18s;}
-  body.nav-rail .sidebar:not(.peek){width:64px; padding:16px 8px; overflow:hidden;}
-  body.nav-rail .sidebar.peek{width:500px; box-shadow:0 0 0 1px var(--border-soft), 0 24px 60px -20px rgba(0,0,0,.35);}
-  body.nav-rail .sidebar:not(.peek) .brand{padding:10px 0; justify-content:center;}
+  body.nav-rail .sidebar:not(.peek){width:64px; padding:14px 8px; overflow:hidden;}
+  body.nav-rail .sidebar.peek{width:336px; box-shadow:0 0 0 1px var(--border-soft), 0 24px 60px -20px rgba(0,0,0,.35);}
+  body.nav-rail .sidebar:not(.peek) .nav-pin{position:static; margin:0 auto 8px; width:40px; height:32px; border-radius:10px;}
+  body.nav-rail .sidebar:not(.peek) .brand{margin:0 0 10px; width:100%; min-height:0; padding:9px 0; justify-content:center;}
   body.nav-rail .sidebar:not(.peek) .brand-word, body.nav-rail .sidebar:not(.peek) .nav-fold-hd, body.nav-rail .sidebar:not(.peek) .nav-edit-btn, body.nav-rail .sidebar:not(.peek) .sidebar-foot{display:none;}
-  body.nav-rail .sidebar:not(.peek) .nav-pin{position:static; margin:0 auto 10px; width:36px; height:28px; border-radius:10px; box-shadow:none;}
-  body.nav-rail .sidebar:not(.peek) #navList{column-count:1;}
-  body.nav-rail .sidebar:not(.peek) .nav-folder{margin:0 0 6px; padding-top:6px; border-top:1px solid var(--border-soft);}
+  body.nav-rail .sidebar:not(.peek) .nav-folder{margin:0 0 4px; padding-top:4px; border-top:1px solid var(--border-soft);}
   body.nav-rail .sidebar:not(.peek) .nav-folder:first-child{border-top:0; padding-top:0;}
   body.nav-rail .sidebar:not(.peek) .nav-fold-body{grid-template-rows:1fr;}
   body.nav-rail .sidebar:not(.peek) .nav-fold-inner{margin:0; padding:0; border:0;}
-  body.nav-rail .sidebar:not(.peek) .navbtn{font-size:0; justify-content:center; padding:8px 0; gap:0;}
+  body.nav-rail .sidebar:not(.peek) .navbtn{font-size:0; justify-content:center; padding:7px 0; gap:0;}
   body.nav-rail .sidebar:not(.peek) .navbtn .nav-ico{font-size:16px; width:auto;}
-  body.nav-rail .sidebar:not(.peek) .navbtn .nav-badge{position:absolute; top:4px; right:8px; font-size:9px; padding:0 4px;}
+  body.nav-rail .sidebar:not(.peek) .navbtn .nav-badge{position:absolute; top:3px; right:8px; font-size:9px; padding:0 4px;}
 }
 @media (max-width:760px){ .nav-pin{display:none;} }
 .nav-folder.fixed .nav-fold-inner{margin-left:0; padding-left:0; border-left:0;}
@@ -1398,6 +1410,7 @@ body.guest-mode #addPreAppliedBtn{display:none !important;}
 <div class="page-glow" id="pageGlow" aria-hidden="true"></div>
 <div class="app">
   <nav class="sidebar" id="sidebar">
+    <button type="button" class="nav-pin" id="navPinBtn" title="메뉴 고정 해제(접기)" aria-label="메뉴 고정">📌</button>
     <button class="brand" id="brandHomeBtn" type="button" title="대시보드로 이동">
       <svg class="brand-icon" width="26" height="26" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect x="1" y="11" width="6" height="16" rx="2" fill="#eef3ef"/>
@@ -1406,7 +1419,6 @@ body.guest-mode #addPreAppliedBtn{display:none !important;}
       </svg>
       <span class="brand-word">생산기술팀<span class="brand-sub">업무 프로세스 보드</span></span>
     </button>
-    <button type="button" class="nav-pin" id="navPinBtn" title="메뉴 고정 해제(접기)" aria-label="메뉴 고정">📌</button>
     <div class="nav-list" id="navList">
       <div class="nav-folder open fixed" data-folder="plm" data-open="1">
         <button type="button" class="nav-fold-hd" tabindex="-1" aria-expanded="true"><span class="nav-fold-caret" aria-hidden="true">▸</span><span class="nav-fold-name">PLM업무현황</span><span class="nav-fold-dot" aria-hidden="true"></span></button>
