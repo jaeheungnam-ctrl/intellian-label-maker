@@ -1184,6 +1184,9 @@ body{font-family:var(--font-body); letter-spacing:-.005em;}
   body.nav-rail .sidebar:not(.peek) #navList .navbtn .nav-ico{font-size:18px; width:auto;}
   body.nav-rail .sidebar:not(.peek) .brand-sub, body.nav-rail .sidebar:not(.peek) .nav-fold-dot{display:none;}
 }
+/* 왼쪽 메뉴 아래 "최근 저장됨 (시각)" 표시는 잘려서 지움 (사용자 2026-12-04) */
+.sidebar-foot .sync{display:none !important;}
+@media (min-width:761px){ .sidebar-foot{grid-template-columns:1fr 1fr;} .sidebar-foot > .resetbtn{width:100%;} }
 @media (max-width:760px){ .nav-pin{display:none;} }
 .nav-folder.fixed .nav-fold-inner{margin-left:0; padding-left:0; border-left:0;}
 .menu-edit-fold{font-size:11.5px; font-weight:700; color:var(--muted-2); margin:12px 0 4px;} .menu-edit-fold:first-child{margin-top:0;}
