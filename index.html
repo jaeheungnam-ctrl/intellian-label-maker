@@ -4722,6 +4722,16 @@ const MBC_MAIL_ = {
   state(m){ const D = MBC_.d; if(!D || !Array.isArray(D.list) || D.st !== 'ok' || !D.at || String(D.at) < String(m.at)) return 'wait'; const x = D.list.find(y=> y.board === m.board); return x && x.st !== 'ok' ? 'open' : 'done'; }
 };
 function mbcWhy_(x, en){ return [x.boardBad && (en ? 'Board SAP code missing' : '보드 SAPCODE 누락'), x.comps.length && (en ? 'Component SAP code missing' : '하위 자재 SAPCODE 누락'), x.other.length && (en ? 'Consistency error' : 'Consistency 오류'), x.st === 'err' && (en ? 'BOM not read' : 'BOM 못 읽음')].filter(Boolean).join(', '); }
+const MBC_CC_ = 'production.tech.all@intelliantech.com';
+function mbcGmail_(){
+  const su = (document.getElementById('mbcSubj') || {}).value || '', body = (document.getElementById('mbcBody') || {}).value || '';
+  let me = ''; try{ me = (firebase.auth().currentUser || {}).email || ''; }catch(e){}
+  const url = b=> 'https://mail.google.com/mail/?' + (me ? 'authuser=' + encodeURIComponent(me) + '&' : '') + 'view=cm&fs=1&cc=' + encodeURIComponent(MBC_CC_) + '&su=' + encodeURIComponent(su) + (b ? '&body=' + encodeURIComponent(b) : '');
+  let u = url(body), short = u.length > 7500;
+  if(short){ u = url(''); try{ navigator.clipboard.writeText(body); }catch(e){} }
+  const w = window.open(u, '_blank'); if(!w){ alert('팝업이 막혀 Gmail 창을 열지 못했어요. 브라우저 주소창 오른쪽에서 이 사이트의 팝업을 허용해 주세요.'); return; }
+  if(short) alert('본문이 길어 Gmail 창에는 제목·참조만 채웠어요. 본문은 복사해 두었으니 Gmail 본문 칸에 붙여넣기(Ctrl+V) 해 주세요.');
+}
 function mbcBody_(items, en){
   const n = items.length, list = items.map(x=> x.board + ' : ' + mbcWhy_(x, en) + [...x.comps, ...x.other].map(c=> '\n  - ' + c).join('')).join('\n\n');
   return en ? 'Hello, this is Jaeheung Nam from the Production Engineering Team.\n\nWe received MBOM creation requests for the following ' + n + ' in-house PCBA' + (n > 1 ? 's' : '') + ', but the MBOM cannot be created because the SAP code is missing (MDM not completed).\n\nPlease check the SAP code status in the PLM BOM explosion menu and proceed with MDM for the new materials.\n\n' + list + '\n\nThank you.'
@@ -4759,9 +4769,10 @@ function mbcDraw_(){
       + '<div class="ecs-seg" id="mbcLang" style="margin-left:8px"><button type="button" data-v="ko" class="' + (en ? '' : 'on') + '">한국어</button><button type="button" data-v="en" class="' + (en ? 'on' : '') + '">English</button></div></div></div>'
       + '<div class="mbc-chips">' + it.map(x=> '<span class="mbc-chip"><i></i>' + esc(x.board) + (x.comps.length ? ' · ' + esc(x.comps.join(', ')) : '') + '</span>').join('') + '</div>'
       + '<div class="mbc-field"><label>제목</label><input id="mbcSubj" readonly value="' + esc(en ? 'In-house PCBA MBOM Creation Request - Missing SAP Code' : '내재화보드 MBOM생성요청 관련 문의 (SAPCODE 누락)') + '"><button type="button" class="mbc-copy" data-c="mbcSubj">제목 복사</button></div>'
+      + '<div class="mbc-field"><label>참조</label><input readonly value="' + esc(MBC_CC_) + '"></div>'
       + '<textarea class="mbc-body" id="mbcBody" readonly>' + esc(mbcBody_(it, en)) + '</textarea><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px">'
       + (()=>{ const sent = it.map(x=> MBC_MAIL_.last(x.board)).filter(Boolean); return sent.length ? '<span style="font-size:12px;color:var(--muted);margin-right:auto">✉ ' + sent.map(m=> esc(m.board) + ' ' + esc(String(m.at).slice(5).replace('-', '/')) + (m.by ? ' · ' + esc(m.by) : '')).join(' / ') + ' 보냄</span>' : ''; })()
-      + '<button type="button" class="mbc-copy" data-c="mbcBody">본문 복사</button><button type="button" class="btn" id="mbcSent"' + (MBC_MAIL_.canWrite() ? '' : ' disabled title="계정이 연결된 사람만 기록할 수 있어요"') + '>✉ 메일 보냄 체크</button></div></div>'; }
+      + '<button type="button" class="mbc-copy" data-c="mbcBody">본문 복사</button><button type="button" class="mbc-copy" id="mbcGmail" title="Gmail 새 메일 창을 열어요(받는 사람은 비움, 참조 자동). 열리면 임시보관함에 저장돼요">✉ Gmail로 쓰기</button><button type="button" class="btn" id="mbcSent"' + (MBC_MAIL_.canWrite() ? '' : ' disabled title="계정이 연결된 사람만 기록할 수 있어요"') + '>✉ 메일 보냄 체크</button></div></div>'; }
   else html += '<div class="ecs-card c8"><div class="mbc-empty">' + (bad.length ? '메일 보낼 건이 없어요. 생성 불가 건은 모두 내 할일이에요.' : '생성 불가 건이 없어요. 모두 MBOM을 만들 수 있어요 ✓') + '</div></div>';
   html += '<div class="ecs-card"><div class="ecs-hd"><div><h3>점검 결과 전체 ' + list.length + '건</h3><p>노랑(CostingRel만 빈 경고)은 메일에서 뺌 · 빨강/전체 = BOM 하단 줄 수</p></div></div>'
     + '<div class="ecs-tbl-wrap" style="max-height:none;overflow:visible"><table class="mbc-tbl"><thead><tr><th>내재화 보드</th><th>요청 담당자</th><th>판정</th><th>사유</th><th>SAPCODE 없는 자재</th><th>빨강/전체</th><th>보낼 곳</th></tr></thead><tbody>'
@@ -4788,6 +4799,7 @@ function mbcBind_(el, cards){
   if(q('mbcPick')) q('mbcPick').onclick = mbcPick_;
   if(q('mbcPrev')) q('mbcPrev').onclick = ()=> go(-1);
   if(q('mbcNext')) q('mbcNext').onclick = ()=> go(1);
+  if(q('mbcGmail')) q('mbcGmail').onclick = ()=>{ mbcGmail_(); if(cards[MBC_.i]) MBC_.copied.add(cards[MBC_.i][0]); };
   el.querySelectorAll('.mbc-person').forEach(b=> b.onclick = ()=>{ MBC_.i = +b.dataset.k; mbcDraw_(); });
   if(q('mbcLang')) q('mbcLang').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; MBC_.en = b.dataset.v === 'en'; mbcDraw_(); };
   el.querySelectorAll('.mbc-copy[data-c]').forEach(b=> b.onclick = async ()=>{ const v = q(b.dataset.c).value; try{ await navigator.clipboard.writeText(v); }catch(e){ q(b.dataset.c).select(); document.execCommand('copy'); }
