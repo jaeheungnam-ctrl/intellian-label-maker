@@ -902,7 +902,7 @@ body.bq-resizing{cursor:col-resize; user-select:none;}
 .bq-c{width:100%; height:26px; margin:0; padding:0 6px; border:1px solid transparent; border-radius:0; background:transparent; font:inherit; font-size:12px; color:var(--ink);} .bq-c.mono{font-family:"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;} .bq-c.num{text-align:right;} .bq-c::placeholder{color:var(--muted-2); opacity:.6;}
 .bq-c:focus{outline:none; border-color:#3b82f6; background:var(--surface);} .bq-c.sel{background:color-mix(in srgb, #3b82f6 16%, var(--surface)); border-color:#3b82f6;}
 .bq-bad{color:#e34948; font-weight:700;} .bq-why2{font-size:11.5px; color:var(--muted);}
-.bq-more, .bq-del{border:0; background:none; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; padding:2px 4px;} .bq-more:hover, .bq-del:hover{color:var(--ink);}
+.bq-tbl td:has(> .bq-del), .bq-tbl td:has(> .bq-more){text-overflow:clip; padding:0 2px;} .bq-more, .bq-del{border:0; background:none; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; padding:2px 4px;} .bq-more:hover, .bq-del:hover{color:var(--ink);}
 .bq-tbl tr.open > td{background:color-mix(in srgb, var(--ink) 4%, transparent);} .bq-tbl .bq-det > td{height:auto; white-space:normal; overflow:visible; padding:4px 10px 12px; background:color-mix(in srgb, var(--ink) 4%, transparent);} .bq-det-in{max-width:1100px;} .bq-det-in .mbc-tbl td, .bq-det-in .mbc-tbl th{padding:4px 8px;}
 .bq-note{font-size:12px; color:var(--muted); margin:6px 0 10px;} .bq-why{font-size:13px; padding:8px 0;}
 .bq-path{font-size:12px; word-break:break-all;} .mbc-tbl .num{text-align:right; white-space:nowrap;}
@@ -4895,7 +4895,7 @@ function renderBomQty(){ const el = document.getElementById('view-bomqty'); if(e
 const BQ_COLS_KEY_ = 'ppe_bomqty_cols_v1';
 const BQ_COLS_ = {
   no: ['#', 34], bom: ['대상 BOM', 150], mat: ['대상 자재', 130], goal: ['목표', 64], sap: ['SAP 총수량', 92], diff: ['차이', 64], where: ['들어간 곳', 70],
-  st: ['상태', 96], why: ['사유', 120], fix: ['변경 제안', 260], more: ['', 54], del: ['', 26]};
+  st: ['상태', 96], why: ['사유', 120], fix: ['변경 제안', 260], more: ['', 54], del: ['', 34]};
 const BQ_COLS_DEF_ = Object.keys(BQ_COLS_);
 let BQ_LAY_ = {order: BQ_COLS_DEF_.slice(), w: {}};
 try{ const o = JSON.parse(localStorage.getItem(BQ_COLS_KEY_) || 'null'); if(o && Array.isArray(o.order)){ BQ_LAY_.order = o.order.filter(k=> BQ_COLS_[k]).concat(BQ_COLS_DEF_.filter(k=> !o.order.includes(k) && k !== 'fix')); if(!o.order.includes('fix')){ const mi = BQ_LAY_.order.indexOf('more'); BQ_LAY_.order.splice(mi < 0 ? BQ_LAY_.order.length : mi, 0, 'fix'); } BQ_LAY_.w = o.w || {}; } }catch(e){}
