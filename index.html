@@ -4811,8 +4811,26 @@ function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9)
 function bqFixRows_(){ const L = []; BQ_.rows.forEach((r, i)=>{ const f = bqFix_(r, bqRowRes_(r)); if(f) L.push({i, r, f}); }); return L; }
 function bqBulkBar_(){ const L = bqFixRows_(); if(!L.length) return ''; const un = L.filter(y=> !y.f.pick);
   const ks = ['FERT', 'PST', 'PKG', 'ACU'].map(k=> [k, un.filter(y=> y.f.list.some(z=> z.o.k === k)).length]).filter(a=> a[1]);
-  return '<div class="bq-bulk"><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
+  return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'no').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
     + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + '</div>'; }
+function bqToMacro_(){
+  const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(), skip = []; let un = 0, cant = 0; const pl = new Set();
+  L.forEach(y=>{ if(!y.f.pick){ un++; return; } const p = y.f.pick.p, o = y.f.pick.o, x = bqRowRes_(y.r), c = String(y.r.mat).toUpperCase().trim(), u = (p.uom || x.C.uom || 'EA').toUpperCase();
+    if(p.t === 'no'){ cant++; return; } pl.add(x.R.plant || '');
+    const row = p.t === 'add' ? {p: o.code, c, q: q3(p.nw), u, a: 'add'} : p.t === 'chg' ? {p: o.code, c, q: q3(p.cur) + '→' + q3(p.nw), u, a: 'qty'} : {p: o.code, c, q: q3(p.cur), u, a: 'del'};
+    const k = row.p + '|' + c, s0 = JSON.stringify(row), e = by.get(k);
+    if(!e) by.set(k, {row, s0, who: [y.r.bom]}); else if(e.s0 === s0) e.who.push(y.r.bom); else { e.bad = true; e.who.push(y.r.bom); } });
+  const rows = [], bad = []; by.forEach(e=> e.bad ? bad.push(e) : rows.push(e.row));
+  if(!rows.length){ alert('보낼 제안이 없어요. 변경 제안의 적용 위치를 먼저 골라 주세요.' + (cant ? '\n(줄일 수 없음 ' + cant + '줄은 보내지 않아요)' : '')); return; }
+  const P = [...pl].filter(Boolean), warn = [];
+  if(un) warn.push('위치 안 고른 ' + un + '줄은 빼요');
+  if(cant) warn.push('"줄일 수 없음" ' + cant + '줄은 빼요');
+  if(bad.length) warn.push('같은 위치·자재에 제안이 서로 달라 뺀 ' + bad.length + '건: ' + bad.slice(0, 5).map(e=> e.row.p + '/' + e.row.c + '(' + e.who.join(', ') + ')').join(' · ') + (bad.length > 5 ? ' …' : ''));
+  if(P.length > 1) warn.push('플랜트가 섞여 있어요(' + P.join(', ') + ') — ' + P[0] + '로 보내요');
+  const nA = rows.filter(r=> r.a === 'add').length, nQ = rows.filter(r=> r.a === 'qty').length, nD = rows.filter(r=> r.a === 'del').length;
+  if(!confirm('SAP BOM 매크로(CS02)로 ' + rows.length + '줄 보낼까요?\n추가 ' + nA + ' · 수량 변경 ' + nQ + ' · 삭제 ' + nD + (warn.length ? '\n\n' + warn.map(w=> '· ' + w).join('\n') : '') + '\n\n매크로 화면에서 확인한 뒤 [SAP에서 실행]을 눌러야 SAP가 바뀌어요.')) return;
+  window.postMessage({source: 'ppe-sapbomtool', type: 'toMacro', payload: {mode: 'CS02', werks: P[0] || 'P100', rows}}, '*');
+}
 function bqCardHtml_(){ const L = bqFixRows_(), n = L.length; if(BQ_.card > n) BQ_.card = n; let m;
   if(BQ_.card >= n){ const un = L.filter(y=> !y.f.pick).length;
     m = '<div class="bq-cm-sum"><h3>검토 끝</h3><p>제안 ' + n + '건 · 위치 고름 <b>' + (n - un) + '</b>건 · 안 고름 <b' + (un ? ' style="color:#e34948"' : '') + '>' + un + '</b>건</p><button type="button" class="btn" id="bqCardTop">처음으로</button> <button type="button" class="mbc-copy" id="bqCardX">닫기</button></div>'; }
@@ -4951,6 +4969,7 @@ function bqDraw_(){
   if(BQ_.card != null) html += bqCardHtml_();
   el.innerHTML = html;
   const q = id=> el.querySelector('#' + id);
+  if(q('bqToMacro')) q('bqToMacro').onclick = bqToMacro_;
   if(q('bqCardGo')) q('bqCardGo').onclick = ()=>{ BQ_.card = 0; if(document.activeElement) document.activeElement.blur(); bqDraw_(); };
   if(q('bqCardPrev')) q('bqCardPrev').onclick = ()=>{ BQ_.card = Math.max(0, BQ_.card - 1); bqDraw_(); };
   if(q('bqCardNext')) q('bqCardNext').onclick = ()=>{ BQ_.card++; bqDraw_(); };
