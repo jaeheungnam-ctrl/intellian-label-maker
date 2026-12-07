@@ -4786,10 +4786,11 @@ function bqCalc_(rows, mat){
   return {total: hits.reduce((a, x)=> a + x.qty, 0), uom, hits, sim};
 }
 // 변경 제안: 적용 위치 후보(완제품 + -PST/-PKG/-ACU) → 위치별 제안
-const BQ_KN_ = {FERT: '완제품', PST: 'PST', PKG: 'PKG', ACU: 'ACU'};
+const BQ_KN_ = {FERT: '완제품', PST: 'PST', PKG: 'PKG', ACU: 'ACU', REAL: '실제 위치'};
 function bqOpts_(R){ const o = []; R.rows.forEach((a, j)=>{ if(a[5]) return; const k = a[0] === 0 ? (j === 0 ? 'FERT' : '') : ((String(a[1]).toUpperCase().trim().match(/-(PST|PKG|ACU)$/) || [])[1] || ''); if(k) o.push({k, j, lv: a[0], code: a[1], pq: a[0] === 0 ? 1 : bqNum_(a[3])}); }); return o; }
 function bqProp_(R, o, mat, need){
-  const M = String(mat).toUpperCase().trim(), ch = [], pq = o.pq || 1, d = need / pq, frac = n=> Math.abs(n - Math.round(n)) > 1e-9;
+  const M = String(mat).toUpperCase().trim(), ch = [], pq = o.pq || 1, U = String(o.code).toUpperCase().trim(),
+    pqAll = o.lv ? R.rows.reduce((t, a)=> t + (a[0] > 0 && !a[5] && String(a[1]).toUpperCase().trim() === U ? bqNum_(a[3]) : 0), 0) || pq : 1, d = need / pqAll, frac = n=> Math.abs(n - Math.round(n)) > 1e-9;
   for(let j = o.j + 1; j < R.rows.length && R.rows[j][0] > o.lv; j++){ const a = R.rows[j]; if(a[0] === o.lv + 1 && !a[5] && String(a[1]).toUpperCase().trim() === M) ch.push(a); }
   if(ch.length){ const cur = bqNum_(ch[0][3]) / pq, nw = cur + d;
     if(nw < 1e-9) return {t: 'del', cur, left: nw < -1e-9 ? -nw * pq : 0, dup: ch.length, uom: ch[0][4]};
@@ -4804,7 +4805,14 @@ function bqPropTxt_(o, p, mat, uom){ const u = p.uom || uom || '', M = String(ma
   return t + (p.frac ? ' ⚠ 위치 수량 ' + bqFmt_(o.pq) + '(으)로 나누어떨어지지 않음' : '') + (p.dup > 1 ? ' ⚠ 같은 자재 ' + p.dup + '줄(첫 줄 기준)' : ''); }
 // 이 줄의 제안: null(제안 없음) 또는 {opts, pick(고른 위치 또는 하나뿐인 위치), list:[{o,p,txt}]}
 function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9) return null;
-  const opts = bqOpts_(x.R), need = -x.df, list = opts.map(o=>{ const p = bqProp_(x.R, o, r.mat, need); return {o, p, txt: bqPropTxt_(o, p, r.mat, x.C.uom)}; });
+  const need = -x.df, mk = o=>{ const p = bqProp_(x.R, o, r.mat, need); return {o, p, txt: bqPropTxt_(o, p, r.mat, x.C.uom)}; };
+  let list = bqOpts_(x.R).map(mk);
+  if(need < 0){ // 줄여야 함 → 자재가 바로 밑에 실제로 있는 위치만 후보로(완제품·PST·PKG·ACU가 아니면 "실제 위치")
+    const M = String(r.mat).toUpperCase().trim(), seen = new Set(list.map(y=> String(y.o.code).toUpperCase().trim())), st = [];
+    x.R.rows.forEach((a, j)=>{ st[a[0]] = j; st.length = a[0] + 1; if(a[0] < 1 || a[5] || String(a[1]).toUpperCase().trim() !== M) return;
+      const pj = st[a[0] - 1], pa = pj != null && x.R.rows[pj]; if(!pa) return; const pc = String(pa[1]).toUpperCase().trim(); if(seen.has(pc)) return; seen.add(pc);
+      list.push(mk({k: 'REAL', j: pj, lv: pa[0], code: pa[1], pq: pa[0] === 0 ? 1 : bqNum_(pa[3])})); });
+    const real = list.filter(y=> y.p.t !== 'no'); if(real.length) list = real; }
   const pick = list.length === 1 ? list[0] : list.find(y=> y.o.code === r.to) || null;
   return {list, pick}; }
 // 제안 있는 줄 목록(표 순서)
@@ -5043,7 +5051,7 @@ function bqDetail_(r, x){
   const row = y=> '<tr' + (y.del ? ' style="opacity:.6"' : '') + '><td class="mono bq-path">' + y.path.map(esc).join(' › ') + ' › <b>' + esc(y.code) + '</b></td><td>' + esc(y.desc || '') + '</td><td class="num">' + bqFmt_(y.per) + '</td><td class="num">' + bqFmt_(y.pq) + '</td><td class="num"><b>' + bqFmt_(y.qty) + '</b> ' + esc(y.uom || '') + '</td></tr>';
   const f = bqFix_(r, x), fx = f ? '<h4 class="bq-h4">변경 제안 <span class="bq-tag">적용 위치를 고르세요 · SAP에는 아직 넣지 않음</span></h4><div class="bq-opts">'
       + f.list.map((y, n)=> '<button type="button" class="bq-opt' + (f.pick === y ? ' on' : '') + '" data-to="' + esc(y.o.code) + '" data-r="' + BQ_.rows.indexOf(r) + '"><b><i class="bq-key">' + (n + 1) + '</i>' + esc(BQ_KN_[y.o.k]) + '에 적용</b><span class="mono">' + esc(y.o.code) + (y.o.lv ? ' · 총 ' + bqFmt_(y.o.pq) + '개' : '') + '</span><span>' + esc(y.txt) + '</span></button>').join('')
-      + '</div><p class="bq-note">수량은 그 위치 1개당 값(CS02에 넣는 값) = (목표 − SAP 총수량) ÷ 위치 총수량' + (f.list.length === 1 ? ' · BOM에 PST·PKG·ACU가 없어 완제품에만 적용' : '') + '</p>' : '';
+      + '</div><p class="bq-note">수량은 그 위치 1개당 값(CS02에 넣는 값) = (목표 − SAP 총수량) ÷ 위치 총수량' + (f.list.length === 1 ? (-x.df < 0 ? ' · 자재가 실제로 들어 있는 곳이 여기뿐이라 자동 선택' : ' · BOM에 PST·PKG·ACU가 없어 완제품에만 적용') : '') + (-x.df < 0 && f.list.length > 1 ? ' · 줄여야 해서 자재가 실제로 들어 있는 위치만 보여요' : '') + '</p>' : '';
   return fx + '<p class="bq-note">' + esc(x.R.bom) + ' · 플랜트 ' + esc(x.R.plant || '-') + ' · ' + esc(x.R.at) + ' 조회(' + esc(x.R.user || '') + ') · 전개 ' + x.R.rows.length + '줄 · 총수량은 ZPPR0160 Qty(최상위 1개 기준)를 그대로 더한 값, 상위 1개당 = 총수량 ÷ 상위 수량</p>'
     + (x.C.hits.length ? '<table class="mbc-tbl">' + th + '<tbody>' + x.C.hits.map(row).join('') + '</tbody></table>' : '<div class="mbc-empty" style="padding:14px">이 BOM에 ' + esc(String(r.mat).toUpperCase()) + '가 없어요.</div>')
     + (x.C.sim.length ? '<h4 class="bq-h4">비슷한 품번 <span class="bq-tag">합계에 넣지 않음 · 참고</span></h4><table class="mbc-tbl">' + th + '<tbody>' + x.C.sim.map(row).join('') + '</tbody></table>' : '');
