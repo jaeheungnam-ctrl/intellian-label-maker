@@ -907,6 +907,11 @@ body.bq-resizing{cursor:col-resize; user-select:none;}
 .bq-note{font-size:12px; color:var(--muted); margin:6px 0 10px;} .bq-why{font-size:13px; padding:8px 0;}
 .bq-path{font-size:12px; word-break:break-all;} .mbc-tbl .num{text-align:right; white-space:nowrap;}
 .bq-h4{font-size:13px; margin:14px 0 6px;} .bq-h4:first-child{margin-top:2px;} .bq-fix{font-size:11.5px; color:#1d6fd8; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .bq-pick{color:#f0a020; border-color:#f0a020;}
+.bq-bulk{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px;} .bq-bulk-t{font-size:12px; color:var(--muted); margin:0 4px 0 8px;}
+.bq-cm-bg{position:fixed; inset:0; background:rgba(0,0,0,.38); z-index:300; display:flex; align-items:center; justify-content:center;} .bq-cm{background:var(--surface, #fff); border-radius:12px; width:min(1000px, 94vw); max-height:88vh; overflow:auto; padding:14px 18px; box-shadow:0 12px 40px rgba(0,0,0,.25);}
+.bq-cm-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:10px;} .bq-cm-n{font-size:15px;} .bq-cm-nav{margin-left:auto; display:flex; gap:4px;}
+.bq-cm-st{font-size:12px; font-weight:700; color:#f0a020;} .bq-cm-st.on{color:#1baf7a;} .bq-cm-sum{text-align:center; padding:30px 10px;} .bq-cm-sum h3{margin:0 0 8px;}
+.bq-key{display:none;} .bq-cm .bq-key{display:inline-block; min-width:18px; text-align:center; font-style:normal; font-size:11px; border:1px solid currentColor; border-radius:4px; margin-right:6px;}
 .bq-opts{display:flex; gap:8px; flex-wrap:wrap;} .bq-opt{display:flex; flex-direction:column; gap:3px; text-align:left; min-width:220px; max-width:360px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface, #fff); cursor:pointer; font-size:12px;} .bq-opt span{color:var(--muted);} .bq-opt:hover{border-color:#1d6fd8;} .bq-opt.on{border-color:#1d6fd8; box-shadow:0 0 0 2px rgba(29,111,216,.18);} .bq-opt.on span:last-child{color:#1d6fd8; font-weight:600;} .bq-tag{font-size:11px; font-weight:700; background:#fff3b0; color:#6b5300; border-radius:999px; padding:2px 8px; margin-left:6px;}
 .mbc-empty{padding:30px; text-align:center; color:var(--muted); font-size:13px;}
 @media(max-width:960px){.mbc-grid > .ecs-card.c3, .mbc-grid > .ecs-card.c4, .mbc-grid > .ecs-card.c8{grid-column:span 12;}}
@@ -4802,6 +4807,26 @@ function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9)
   const opts = bqOpts_(x.R), need = -x.df, list = opts.map(o=>{ const p = bqProp_(x.R, o, r.mat, need); return {o, p, txt: bqPropTxt_(o, p, r.mat, x.C.uom)}; });
   const pick = list.length === 1 ? list[0] : list.find(y=> y.o.code === r.to) || null;
   return {list, pick}; }
+// 제안 있는 줄 목록(표 순서)
+function bqFixRows_(){ const L = []; BQ_.rows.forEach((r, i)=>{ const f = bqFix_(r, bqRowRes_(r)); if(f) L.push({i, r, f}); }); return L; }
+function bqBulkBar_(){ const L = bqFixRows_(); if(!L.length) return ''; const un = L.filter(y=> !y.f.pick);
+  const ks = ['FERT', 'PST', 'PKG', 'ACU'].map(k=> [k, un.filter(y=> y.f.list.some(z=> z.o.k === k)).length]).filter(a=> a[1]);
+  return '<div class="bq-bulk"><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
+    + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + '</div>'; }
+function bqCardHtml_(){ const L = bqFixRows_(), n = L.length; if(BQ_.card > n) BQ_.card = n; let m;
+  if(BQ_.card >= n){ const un = L.filter(y=> !y.f.pick).length;
+    m = '<div class="bq-cm-sum"><h3>검토 끝</h3><p>제안 ' + n + '건 · 위치 고름 <b>' + (n - un) + '</b>건 · 안 고름 <b' + (un ? ' style="color:#e34948"' : '') + '>' + un + '</b>건</p><button type="button" class="btn" id="bqCardTop">처음으로</button> <button type="button" class="mbc-copy" id="bqCardX">닫기</button></div>'; }
+  else { const y = L[BQ_.card], x = bqRowRes_(y.r), esc = escapeHtml;
+    m = '<div class="bq-cm-head"><b class="bq-cm-n">' + (BQ_.card + 1) + ' / ' + n + '</b><span class="mono"><b>' + esc(y.r.bom) + '</b></span><span>자재 <b class="mono">' + esc(String(y.r.mat).toUpperCase()) + '</b></span><span>목표 <b>' + esc(y.r.goal) + '</b></span><span>SAP <b>' + bqFmt_(x.C.total) + '</b></span><span class="bq-bad">차이 ' + (x.df > 0 ? '+' : '') + bqFmt_(x.df) + '</span>'
+      + '<span class="bq-cm-st' + (y.f.pick ? ' on' : '') + '">' + (y.f.pick ? '✓ ' + esc(BQ_KN_[y.f.pick.o.k]) + '에 적용' : '안 고름') + '</span>'
+      + '<span class="bq-cm-nav"><button type="button" class="mbc-copy" id="bqCardPrev"' + (BQ_.card ? '' : ' disabled') + '>← 이전</button><button type="button" class="mbc-copy" id="bqCardNext">다음 →</button><button type="button" class="mbc-copy" id="bqCardX" aria-label="닫기">✕</button></span></div>'
+      + '<div class="bq-cm-body">' + bqDetail_(y.r, x) + '</div><p class="bq-note">숫자키 1~' + y.f.list.length + '로 고르면 바로 다음 카드 · ← → 이동 · Esc 닫기</p>'; }
+  return '<div class="bq-cm-bg"><div class="bq-cm">' + m + '</div></div>'; }
+document.addEventListener('keydown', e=>{ if(BQ_.card == null || currentView !== 'bomqty') return; const t = e.target; if(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if(e.key === 'Escape'){ e.preventDefault(); BQ_.card = null; bqDraw_(); return; }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); BQ_.card = Math.min(BQ_.card + 1, bqFixRows_().length); bqDraw_(); return; }
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); BQ_.card = Math.max(0, BQ_.card - 1); bqDraw_(); return; }
+  if(/^[1-9]$/.test(e.key)){ const b = document.querySelectorAll('#view-bomqty .bq-cm .bq-opt')[+e.key - 1]; if(b){ e.preventDefault(); b.click(); } } });
 const bqFmt_ = n=> (Math.round(n * 1000) / 1000).toLocaleString('ko-KR', {maximumFractionDigits: 3});
 const bqBoms_ = ()=> [...new Set(BQ_.rows.map(r=> String(r.bom || '').trim().toUpperCase()).filter(Boolean))];
 // 한 줄의 결과: 조회 전 · 조회 실패 · 자재 없음 · 계산
@@ -4913,6 +4938,7 @@ function bqDraw_(){
   if(!R && left.length) html += '<div class="mbc-banner">⚠ <div><b>지난 조회가 끝까지 못 갔어요.</b> 전체 ' + nJ + '개 중 ' + (nJ - left.length) + '개 완료 · <b>남은 ' + left.length + '개</b>(못 받았거나 실패한 BOM). SAP에 로그인돼 있는지 확인하고 이어서 조회하세요. <button type="button" class="mbc-copy bq-resume" style="margin-left:8px">▶ 남은 ' + left.length + '개 이어서 조회</button><button type="button" class="mbc-copy" id="bqJobX" style="margin-left:4px">닫기</button></div></div>';
   if(BQ_.stopped && !R && !left.length) html += '<div class="mbc-banner info">■ <div><b>조회를 중단했어요.</b> BOM ' + esc(BQ_.stopped) + '개까지 조회했어요. 나머지는 "조회 전"으로 남아요.</div></div>';
   if(BQ_.err) html += '<div class="mbc-banner">⛔ <div><b>SAP에 로그인되어 있지 않아 조회하지 않았어요.</b> SAP GUI에 로그인한 뒤 다시 눌러 주세요.</div></div>';
+  html += bqBulkBar_();
   const tw = O.reduce((t, k)=> t + bqW_(k), 0);
   html += '<div class="ecs-card bq-card"><div class="bq-hint">엑셀에서 <b>대상 BOM · 대상 자재 · 목표</b> 칸을 복사해 붙여넣기(Ctrl+V) · 칸을 끌어 여러 칸 선택 · 열 제목 끝을 끌면 너비, 제목을 끌면 순서 · 같은 BOM은 한 번만 조회</div>'
     + '<div class="bq-scroll"><table class="bq-tbl" style="width:' + tw + 'px"><colgroup>' + O.map(k=> '<col data-c="' + k + '" style="width:' + bqW_(k) + 'px">').join('') + '</colgroup>'
@@ -4922,8 +4948,15 @@ function bqDraw_(){
         if(BQ_.open === i) tr += '<tr class="bq-det"><td colspan="' + O.length + '"><div class="bq-det-in">' + bqDetail_(r, x) + '</div></td></tr>';
         return tr; }).join('')
     + '</tbody></table></div></div>';
+  if(BQ_.card != null) html += bqCardHtml_();
   el.innerHTML = html;
   const q = id=> el.querySelector('#' + id);
+  if(q('bqCardGo')) q('bqCardGo').onclick = ()=>{ BQ_.card = 0; if(document.activeElement) document.activeElement.blur(); bqDraw_(); };
+  if(q('bqCardPrev')) q('bqCardPrev').onclick = ()=>{ BQ_.card = Math.max(0, BQ_.card - 1); bqDraw_(); };
+  if(q('bqCardNext')) q('bqCardNext').onclick = ()=>{ BQ_.card++; bqDraw_(); };
+  if(q('bqCardTop')) q('bqCardTop').onclick = ()=>{ BQ_.card = 0; bqDraw_(); };
+  if(q('bqCardX')) q('bqCardX').onclick = ()=>{ BQ_.card = null; bqDraw_(); };
+  el.querySelectorAll('[data-bulk]').forEach(b=> b.onclick = ()=>{ const k = b.dataset.bulk; bqFixRows_().forEach(y=>{ if(y.f.pick) return; const z = y.f.list.find(z=> z.o.k === k); if(z) y.r.to = z.o.code; }); bqSave_(); bqDraw_(); });
   q('bqRun').onclick = ()=> bqRun_();
   el.querySelectorAll('.bq-resume').forEach(b=> b.onclick = ()=>{ clearInterval(BQ_.t); BQ_.run = null; bqRun_(true); });
   if(q('bqJobX')) q('bqJobX').onclick = ()=>{ BQ_.job = null; bqSave_(); bqDraw_(); }; if(q('bqPick')) q('bqPick').onclick = bqPick_;
@@ -4980,7 +5013,7 @@ function bqDraw_(){
       if((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')){ e.preventDefault(); const L = []; for(let i = B.r0; i <= B.r1; i++){ const a = []; for(let j = B.c0; j <= B.c1; j++) a.push((BQ_.rows[i] || {})[BQ_K3_[j]] || ''); L.push(a.join('\t')); } try{ navigator.clipboard.writeText(L.join('\n')); }catch(x){} return; }
       if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); for(let i = B.r0; i <= B.r1; i++) for(let j = B.c0; j <= B.c1; j++) if(BQ_.rows[i]) bqSetCell_(i, j, ''); bqSave_(); bqDraw_(); return; }
       if(/^Arrow/.test(e.key) || e.key === 'Enter' || e.key === 'Tab'){ BQ_.sel = null; bqSelPaint_(); } }, true); });
-  el.querySelectorAll('[data-to]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.r; if(!BQ_.rows[i]) return; BQ_.rows[i].to = b.dataset.to; bqSave_(); bqDraw_(); });
+  el.querySelectorAll('[data-to]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.r; if(!BQ_.rows[i]) return; BQ_.rows[i].to = b.dataset.to; if(BQ_.card != null && b.closest('.bq-cm')) BQ_.card++; bqSave_(); bqDraw_(); });
   el.querySelectorAll('[data-o]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.o; BQ_.open = BQ_.open === i ? -1 : i; bqDraw_(); });
   el.querySelectorAll('[data-d]').forEach(b=> b.onclick = ()=>{ BQ_.rows.splice(+b.dataset.d, 1); if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}]; BQ_.open = -1; BQ_.sel = null; bqSave_(); bqDraw_(); });
 }
@@ -4990,7 +5023,7 @@ function bqDetail_(r, x){
   const th = '<thead><tr><th>경로</th><th>자재 설명</th><th class="num">상위 1개당</th><th class="num">상위 수량</th><th class="num">총수량</th></tr></thead>';
   const row = y=> '<tr' + (y.del ? ' style="opacity:.6"' : '') + '><td class="mono bq-path">' + y.path.map(esc).join(' › ') + ' › <b>' + esc(y.code) + '</b></td><td>' + esc(y.desc || '') + '</td><td class="num">' + bqFmt_(y.per) + '</td><td class="num">' + bqFmt_(y.pq) + '</td><td class="num"><b>' + bqFmt_(y.qty) + '</b> ' + esc(y.uom || '') + '</td></tr>';
   const f = bqFix_(r, x), fx = f ? '<h4 class="bq-h4">변경 제안 <span class="bq-tag">적용 위치를 고르세요 · SAP에는 아직 넣지 않음</span></h4><div class="bq-opts">'
-      + f.list.map(y=> '<button type="button" class="bq-opt' + (f.pick === y ? ' on' : '') + '" data-to="' + esc(y.o.code) + '" data-r="' + BQ_.rows.indexOf(r) + '"><b>' + esc(BQ_KN_[y.o.k]) + '에 적용</b><span class="mono">' + esc(y.o.code) + (y.o.lv ? ' · 총 ' + bqFmt_(y.o.pq) + '개' : '') + '</span><span>' + esc(y.txt) + '</span></button>').join('')
+      + f.list.map((y, n)=> '<button type="button" class="bq-opt' + (f.pick === y ? ' on' : '') + '" data-to="' + esc(y.o.code) + '" data-r="' + BQ_.rows.indexOf(r) + '"><b><i class="bq-key">' + (n + 1) + '</i>' + esc(BQ_KN_[y.o.k]) + '에 적용</b><span class="mono">' + esc(y.o.code) + (y.o.lv ? ' · 총 ' + bqFmt_(y.o.pq) + '개' : '') + '</span><span>' + esc(y.txt) + '</span></button>').join('')
       + '</div><p class="bq-note">수량은 그 위치 1개당 값(CS02에 넣는 값) = (목표 − SAP 총수량) ÷ 위치 총수량' + (f.list.length === 1 ? ' · BOM에 PST·PKG·ACU가 없어 완제품에만 적용' : '') + '</p>' : '';
   return fx + '<p class="bq-note">' + esc(x.R.bom) + ' · 플랜트 ' + esc(x.R.plant || '-') + ' · ' + esc(x.R.at) + ' 조회(' + esc(x.R.user || '') + ') · 전개 ' + x.R.rows.length + '줄 · 총수량은 ZPPR0160 Qty(최상위 1개 기준)를 그대로 더한 값, 상위 1개당 = 총수량 ÷ 상위 수량</p>'
     + (x.C.hits.length ? '<table class="mbc-tbl">' + th + '<tbody>' + x.C.hits.map(row).join('') + '</tbody></table>' : '<div class="mbc-empty" style="padding:14px">이 BOM에 ' + esc(String(r.mat).toUpperCase()) + '가 없어요.</div>')
