@@ -4847,7 +4847,14 @@ function bqDraw_(){
     // 바뀐 값 저장 → 다시 그린 뒤 커서가 가 있던 칸으로 돌려놓음(Tab·클릭으로 옮겨 다녀도 안 끊기게)
     inp.onchange = ()=>{ BQ_.rows[i][k] = k === 'goal' ? inp.value.trim() : inp.value.trim().toUpperCase(); bqSave_();
       setTimeout(()=>{ const a = document.activeElement, ar = a && a.dataset ? a.dataset.r : null, ak = a && a.dataset ? a.dataset.k : null; bqDraw_(); if(ar != null){ const n = el.querySelector('.bq-c[data-r="' + ar + '"][data-k="' + ak + '"]'); if(n) n.focus(); } }, 0); };
-    inp.onkeydown = e=>{ if(e.key !== 'Enter') return; e.preventDefault();
+    inp.onkeydown = e=>{
+      const K3 = ['bom', 'mat', 'goal'], go = (r, c)=>{ const n = el.querySelector('.bq-c[data-r="' + r + '"][data-k="' + K3[c] + '"]'); if(!n) return false; e.preventDefault(); n.focus(); n.select(); return true; };
+      const a = inp.selectionStart, b = inp.selectionEnd, all = a === 0 && b === inp.value.length;
+      if(e.key === 'ArrowUp'){ go(i - 1, ci); return; }
+      if(e.key === 'ArrowDown'){ go(i + 1, ci); return; }
+      if(e.key === 'ArrowLeft' && (all || (a === 0 && b === 0))){ go(i, ci - 1); return; }
+      if(e.key === 'ArrowRight' && (all || (a === inp.value.length && b === a))){ go(i, ci + 1); return; }
+      if(e.key !== 'Enter') return; e.preventDefault();
       if(i + 1 >= BQ_.rows.length) BQ_.rows.push({bom: '', mat: '', goal: ''});
       BQ_.rows[i][k] = k === 'goal' ? inp.value.trim() : inp.value.trim().toUpperCase(); bqSave_(); bqDraw_();
       const n = el.querySelector('.bq-c[data-r="' + (i + 1) + '"][data-k="' + k + '"]'); if(n) n.focus(); }; });
