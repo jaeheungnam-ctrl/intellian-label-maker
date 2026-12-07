@@ -889,7 +889,7 @@
 .mbc-tbl{width:100%; border-collapse:collapse; font-size:12.5px;} .mbc-tbl th{text-align:left; font-weight:600; color:var(--muted); font-size:11.5px; padding:9px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td{padding:10px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td.mono{font-family:Consolas,monospace;}
 .bq-tbl td{vertical-align:middle;} .bq-tbl td.muted{color:var(--muted-2); font-size:11.5px;}
 .bq-c{width:100%; min-width:90px; margin:0; padding:6px 9px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font:inherit; font-size:12.5px; color:var(--ink);} .bq-c.mono{font-family:"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;} .bq-c.num{text-align:right; max-width:110px;}
-.bq-c:focus{outline:none; border-color:var(--ink);}
+.bq-c:focus{outline:none; border-color:var(--ink);} .bq-c.sel{background:color-mix(in srgb, #3b82f6 16%, var(--surface)); border-color:#3b82f6;}
 .bq-bad{color:#e34948; font-weight:700;} .bq-why2{font-size:11.5px; color:var(--muted);}
 .bq-more, .bq-del{border:0; background:none; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; padding:2px 4px;} .bq-more:hover, .bq-del:hover{color:var(--ink);}
 .bq-tbl tr.open > td{background:color-mix(in srgb, var(--ink) 4%, transparent);} .bq-det > td{padding:4px 10px 16px !important; background:color-mix(in srgb, var(--ink) 4%, transparent);}
@@ -4793,8 +4793,17 @@ async function bqPick_(){
   try{ const [h] = await window.showOpenFilePicker({types: [{description: 'SAP 매크로 결과', accept: {'text/plain': ['.txt']}}]}); MBC_RH_.save(h); const r = BQ_.run || {}; BQ_.run = {prog: '', wait: true}; bqDraw_(); bqPoll_(h, r.since || 0); }catch(e){}
 }
 // 엑셀 붙여넣기: 탭·줄바꿈이 있으면 표로 풀어 지금 칸부터 채움(첫 줄이 제목이면 건너뜀)
+const BQ_K3_ = ['bom', 'mat', 'goal'];
+function bqSelBox_(){ const S = BQ_.sel; if(!S) return null; const r0 = Math.min(S.r0, S.r1), r1 = Math.max(S.r0, S.r1), c0 = Math.min(S.c0, S.c1), c1 = Math.max(S.c0, S.c1); return {r0, r1, c0, c1, many: r1 > r0 || c1 > c0}; }
+function bqSelPaint_(){ const B = bqSelBox_(); document.querySelectorAll('#view-bomqty .bq-c').forEach(n=>{ const r = +n.dataset.r, c = BQ_K3_.indexOf(n.dataset.k); n.classList.toggle('sel', !!(B && B.many && r >= B.r0 && r <= B.r1 && c >= B.c0 && c <= B.c1)); }); }
+function bqSetCell_(r, c, v){ const k = BQ_K3_[c]; if(!k) return; while(BQ_.rows.length <= r) BQ_.rows.push({bom: '', mat: '', goal: ''}); BQ_.rows[r][k] = k === 'goal' ? String(v).trim() : String(v).trim().toUpperCase(); }
 function bqPaste_(e, ri, ci){
-  const t = (e.clipboardData || window.clipboardData).getData('text'); if(!/[\t\n]/.test(t.replace(/\r?\n$/, ''))) return;
+  const t = (e.clipboardData || window.clipboardData).getData('text'), B = bqSelBox_();
+  if(B && B.many){ const L = t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l=> l.split('\t')); e.preventDefault();
+    if(L.length === 1 && L[0].length === 1){ for(let r = B.r0; r <= B.r1; r++) for(let c = B.c0; c <= B.c1; c++) bqSetCell_(r, c, L[0][0]); }   // 값 하나 → 선택 칸 전부
+    else L.forEach((cells, k)=> cells.forEach((v, j)=> bqSetCell_(B.r0 + k, B.c0 + j, v)));                                                         // 여러 칸 → 왼쪽 위부터
+    bqSave_(); bqDraw_(); return; }
+  if(!/[\t\n]/.test(t.replace(/\r?\n$/, ''))) return;
   e.preventDefault();
   let L = t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l=> l.split('\t'));
   if(L.length && /bom|대상|자재|품번|수량|qty/i.test(L[0].join(' ')) && !/\d/.test(L[0][2] || '')) L = L.slice(1);
@@ -4858,6 +4867,24 @@ function bqDraw_(){
       if(i + 1 >= BQ_.rows.length) BQ_.rows.push({bom: '', mat: '', goal: ''});
       BQ_.rows[i][k] = k === 'goal' ? inp.value.trim() : inp.value.trim().toUpperCase(); bqSave_(); bqDraw_();
       const n = el.querySelector('.bq-c[data-r="' + (i + 1) + '"][data-k="' + k + '"]'); if(n) n.focus(); }; });
+  bqSelPaint_();
+  el.querySelectorAll('.bq-c').forEach(inp=>{ const r = +inp.dataset.r, c = BQ_K3_.indexOf(inp.dataset.k);
+    inp.addEventListener('mousedown', e=>{ if(e.button) return;
+      if(e.shiftKey && BQ_.sel){ e.preventDefault(); BQ_.sel.r1 = r; BQ_.sel.c1 = c; bqSelPaint_(); return; }
+      BQ_.sel = {r0: r, c0: c, r1: r, c1: c}; bqSelPaint_();
+      const move = ev=>{ const n = document.elementFromPoint(ev.clientX, ev.clientY), x = n && n.closest && n.closest('#view-bomqty .bq-c, #view-bomqty .bq-tbl td'); const q = x && (x.classList.contains('bq-c') ? x : x.querySelector('.bq-c')); if(!q) return;
+        const r2 = +q.dataset.r, c2 = BQ_K3_.indexOf(q.dataset.k); if(r2 === BQ_.sel.r1 && c2 === BQ_.sel.c1) return; if(r2 !== r || c2 !== c){ ev.preventDefault(); const sl = window.getSelection && window.getSelection(); if(sl) sl.removeAllRanges(); }
+        BQ_.sel.r1 = r2; BQ_.sel.c1 = c2; bqSelPaint_(); };
+      const up = ()=>{ document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); const B = bqSelBox_(); if(B && B.many){ const a = document.querySelector('#view-bomqty .bq-c[data-r="' + BQ_.sel.r0 + '"][data-k="' + BQ_K3_[BQ_.sel.c0] + '"]'); if(a) a.focus(); } };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); });
+    inp.addEventListener('keydown', e=>{ const B = bqSelBox_();
+      if(e.shiftKey && /^Arrow/.test(e.key) && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || B && B.many)){ e.preventDefault(); e.stopImmediatePropagation(); if(!BQ_.sel) BQ_.sel = {r0: r, c0: c, r1: r, c1: c};
+        const S = BQ_.sel; if(e.key === 'ArrowUp') S.r1 = Math.max(0, S.r1 - 1); if(e.key === 'ArrowDown') S.r1 = Math.min(BQ_.rows.length - 1, S.r1 + 1); if(e.key === 'ArrowLeft') S.c1 = Math.max(0, S.c1 - 1); if(e.key === 'ArrowRight') S.c1 = Math.min(2, S.c1 + 1); bqSelPaint_(); return; }
+      if(!B || !B.many) return;
+      if(e.key === 'Escape'){ BQ_.sel = null; bqSelPaint_(); return; }
+      if((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')){ e.preventDefault(); const L = []; for(let i = B.r0; i <= B.r1; i++){ const a = []; for(let j = B.c0; j <= B.c1; j++) a.push((BQ_.rows[i] || {})[BQ_K3_[j]] || ''); L.push(a.join('\t')); } try{ navigator.clipboard.writeText(L.join('\n')); }catch(x){} return; }
+      if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); for(let i = B.r0; i <= B.r1; i++) for(let j = B.c0; j <= B.c1; j++) if(BQ_.rows[i]) bqSetCell_(i, j, ''); bqSave_(); bqDraw_(); return; }
+      if(/^Arrow/.test(e.key) || e.key === 'Enter' || e.key === 'Tab'){ BQ_.sel = null; bqSelPaint_(); } }, true); });
   el.querySelectorAll('[data-o]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.o; BQ_.open = BQ_.open === i ? -1 : i; bqDraw_(); });
   el.querySelectorAll('[data-d]').forEach(b=> b.onclick = ()=>{ BQ_.rows.splice(+b.dataset.d, 1); if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}]; BQ_.open = -1; bqSave_(); bqDraw_(); });
 }
