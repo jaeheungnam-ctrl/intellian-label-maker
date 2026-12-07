@@ -4786,7 +4786,7 @@ function bqCalc_(rows, mat){
   return {total: hits.reduce((a, x)=> a + x.qty, 0), uom, hits, sim};
 }
 // 변경 제안: 적용 위치 후보(완제품 + -PST/-PKG/-ACU) → 위치별 제안
-const BQ_KN_ = {FERT: '완제품', PST: 'PST', PKG: 'PKG', ACU: 'ACU', REAL: '실제 위치'};
+const BQ_KN_ = {FERT: '완제품', PST: 'PST', PKG: 'PKG', ACU: 'ACU', REAL: '실제 위치', KEEP: '유지'};
 function bqOpts_(R){ const o = []; R.rows.forEach((a, j)=>{ if(a[5]) return; const k = a[0] === 0 ? (j === 0 ? 'FERT' : '') : ((String(a[1]).toUpperCase().trim().match(/-(PST|PKG|ACU)$/) || [])[1] || ''); if(k) o.push({k, j, lv: a[0], code: a[1], pq: a[0] === 0 ? 1 : bqNum_(a[3])}); }); return o; }
 function bqProp_(R, o, mat, need){
   const M = String(mat).toUpperCase().trim(), ch = [], pq = o.pq || 1, U = String(o.code).toUpperCase().trim(),
@@ -4797,7 +4797,7 @@ function bqProp_(R, o, mat, need){
     return {t: 'chg', cur, nw, frac: frac(nw), dup: ch.length, uom: ch[0][4]}; }
   return d > 0 ? {t: 'add', nw: d, frac: frac(d)} : {t: 'no'};
 }
-function bqPropTxt_(o, p, mat, uom){ const u = p.uom || uom || '', M = String(mat).toUpperCase(), P = BQ_KN_[o.k] + ' ' + o.code;
+function bqPropTxt_(o, p, mat, uom){ if(p.t === 'keep') return '유지 — 바꾸지 않음(SAP 그대로 ' + bqFmt_(p.total) + (uom || '') + ')'; const u = p.uom || uom || '', M = String(mat).toUpperCase(), P = BQ_KN_[o.k] + ' ' + o.code;
   const t = p.t === 'add' ? P + ' 밑에 ' + M + ' ' + bqFmt_(p.nw) + u + ' 추가'
     : p.t === 'chg' ? P + ' 밑 ' + M + ' 수량 ' + bqFmt_(p.cur) + ' → ' + bqFmt_(p.nw) + u
     : p.t === 'del' ? P + ' 밑 ' + M + ' 삭제(지금 ' + bqFmt_(p.cur) + u + ')' + (p.left ? ' · 그래도 ' + bqFmt_(p.left) + u + ' 더 많음' : '')
@@ -4812,19 +4812,20 @@ function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9)
     x.R.rows.forEach((a, j)=>{ st[a[0]] = j; st.length = a[0] + 1; if(a[0] < 1 || a[5] || String(a[1]).toUpperCase().trim() !== M) return;
       const pj = st[a[0] - 1], pa = pj != null && x.R.rows[pj]; if(!pa) return; const pc = String(pa[1]).toUpperCase().trim(); if(seen.has(pc)) return; seen.add(pc);
       list.push(mk({k: 'REAL', j: pj, lv: pa[0], code: pa[1], pq: pa[0] === 0 ? 1 : bqNum_(pa[3])})); });
-    const real = list.filter(y=> y.p.t !== 'no'); if(real.length) list = real; }
-  const pick = list.length === 1 ? list[0] : list.find(y=> y.o.code === r.to) || null;
+    const real = list.filter(y=> y.p.t !== 'no'); if(real.length) list = real;
+    const ko = {k: 'KEEP', j: -1, lv: 0, code: '__KEEP__', pq: 1}, kp = {t: 'keep', total: x.C.total}; list.push({o: ko, p: kp, txt: bqPropTxt_(ko, kp, r.mat, x.C.uom)}); }
+  const nk = list.filter(y=> y.o.k !== 'KEEP'), pick = list.find(y=> y.o.code === r.to) || (nk.length === 1 ? nk[0] : null);
   return {list, pick}; }
 // 제안 있는 줄 목록(표 순서)
 function bqFixRows_(){ const L = []; BQ_.rows.forEach((r, i)=>{ const f = bqFix_(r, bqRowRes_(r)); if(f) L.push({i, r, f}); }); return L; }
 function bqBulkBar_(){ const L = bqFixRows_(); if(!L.length) return ''; const un = L.filter(y=> !y.f.pick);
   const ks = ['FERT', 'PST', 'PKG', 'ACU'].map(k=> [k, un.filter(y=> y.f.list.some(z=> z.o.k === k)).length]).filter(a=> a[1]);
-  return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'no').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
+  return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'no' && y.f.pick.p.t !== 'keep').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
     + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + '</div>'; }
 function bqToMacro_(){
-  const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(), skip = []; let un = 0, cant = 0; const pl = new Set();
+  const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(), skip = []; let un = 0, cant = 0, keep = 0; const pl = new Set();
   L.forEach(y=>{ if(!y.f.pick){ un++; return; } const p = y.f.pick.p, o = y.f.pick.o, x = bqRowRes_(y.r), c = String(y.r.mat).toUpperCase().trim(), u = (p.uom || x.C.uom || 'EA').toUpperCase();
-    if(p.t === 'no'){ cant++; return; } pl.add(x.R.plant || '');
+    if(p.t === 'keep'){ keep++; return; } if(p.t === 'no'){ cant++; return; } pl.add(x.R.plant || '');
     const row = p.t === 'add' ? {p: o.code, c, q: q3(p.nw), u, a: 'add'} : p.t === 'chg' ? {p: o.code, c, q: q3(p.cur) + '→' + q3(p.nw), u, a: 'qty'} : {p: o.code, c, q: q3(p.cur), u, a: 'del'};
     const k = row.p + '|' + c, s0 = JSON.stringify(row), e = by.get(k);
     if(!e) by.set(k, {row, s0, who: [y.r.bom]}); else if(e.s0 === s0) e.who.push(y.r.bom); else { e.bad = true; e.who.push(y.r.bom); } });
@@ -4833,6 +4834,7 @@ function bqToMacro_(){
   const P = [...pl].filter(Boolean), warn = [];
   if(un) warn.push('위치 안 고른 ' + un + '줄은 빼요');
   if(cant) warn.push('"줄일 수 없음" ' + cant + '줄은 빼요');
+  if(keep) warn.push('유지로 고른 ' + keep + '줄은 보내지 않아요');
   if(bad.length) warn.push('같은 위치·자재에 제안이 서로 달라 뺀 ' + bad.length + '건: ' + bad.slice(0, 5).map(e=> e.row.p + '/' + e.row.c + '(' + e.who.join(', ') + ')').join(' · ') + (bad.length > 5 ? ' …' : ''));
   if(P.length > 1) warn.push('플랜트가 섞여 있어요(' + P.join(', ') + ') — ' + P[0] + '로 보내요');
   const nA = rows.filter(r=> r.a === 'add').length, nQ = rows.filter(r=> r.a === 'qty').length, nD = rows.filter(r=> r.a === 'del').length;
@@ -5050,7 +5052,7 @@ function bqDetail_(r, x){
   const th = '<thead><tr><th>경로</th><th>자재 설명</th><th class="num">상위 1개당</th><th class="num">상위 수량</th><th class="num">총수량</th></tr></thead>';
   const row = y=> '<tr' + (y.del ? ' style="opacity:.6"' : '') + '><td class="mono bq-path">' + y.path.map(esc).join(' › ') + ' › <b>' + esc(y.code) + '</b></td><td>' + esc(y.desc || '') + '</td><td class="num">' + bqFmt_(y.per) + '</td><td class="num">' + bqFmt_(y.pq) + '</td><td class="num"><b>' + bqFmt_(y.qty) + '</b> ' + esc(y.uom || '') + '</td></tr>';
   const f = bqFix_(r, x), fx = f ? '<h4 class="bq-h4">변경 제안 <span class="bq-tag">적용 위치를 고르세요 · SAP에는 아직 넣지 않음</span></h4><div class="bq-opts">'
-      + f.list.map((y, n)=> '<button type="button" class="bq-opt' + (f.pick === y ? ' on' : '') + '" data-to="' + esc(y.o.code) + '" data-r="' + BQ_.rows.indexOf(r) + '"><b><i class="bq-key">' + (n + 1) + '</i>' + esc(BQ_KN_[y.o.k]) + '에 적용</b><span class="mono">' + esc(y.o.code) + (y.o.lv ? ' · 총 ' + bqFmt_(y.o.pq) + '개' : '') + '</span><span>' + esc(y.txt) + '</span></button>').join('')
+      + f.list.map((y, n)=> '<button type="button" class="bq-opt' + (f.pick === y ? ' on' : '') + '" data-to="' + esc(y.o.code) + '" data-r="' + BQ_.rows.indexOf(r) + '"><b><i class="bq-key">' + (n + 1) + '</i>' + esc(BQ_KN_[y.o.k]) + (y.o.k === 'KEEP' ? '' : '에 적용') + '</b><span class="mono">' + (y.o.k === 'KEEP' ? '삭제·수량 변경 안 함' : esc(y.o.code) + (y.o.lv ? ' · 총 ' + bqFmt_(y.o.pq) + '개' : '')) + '</span><span>' + esc(y.txt) + '</span></button>').join('')
       + '</div><p class="bq-note">수량은 그 위치 1개당 값(CS02에 넣는 값) = (목표 − SAP 총수량) ÷ 위치 총수량' + (f.list.length === 1 ? (-x.df < 0 ? ' · 자재가 실제로 들어 있는 곳이 여기뿐이라 자동 선택' : ' · BOM에 PST·PKG·ACU가 없어 완제품에만 적용') : '') + (-x.df < 0 && f.list.length > 1 ? ' · 줄여야 해서 자재가 실제로 들어 있는 위치만 보여요' : '') + '</p>' : '';
   return fx + '<p class="bq-note">' + esc(x.R.bom) + ' · 플랜트 ' + esc(x.R.plant || '-') + ' · ' + esc(x.R.at) + ' 조회(' + esc(x.R.user || '') + ') · 전개 ' + x.R.rows.length + '줄 · 총수량은 ZPPR0160 Qty(최상위 1개 기준)를 그대로 더한 값, 상위 1개당 = 총수량 ÷ 상위 수량</p>'
     + (x.C.hits.length ? '<table class="mbc-tbl">' + th + '<tbody>' + x.C.hits.map(row).join('') + '</tbody></table>' : '<div class="mbc-empty" style="padding:14px">이 BOM에 ' + esc(String(r.mat).toUpperCase()) + '가 없어요.</div>')
