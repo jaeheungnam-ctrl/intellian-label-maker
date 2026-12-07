@@ -4748,7 +4748,7 @@ if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}];
 function bqSave_(){ try{ localStorage.setItem(BQ_KEY_, JSON.stringify({rows: BQ_.rows})); localStorage.setItem('ppe_bomqty_job_v1', JSON.stringify(BQ_.job || null)); }catch(e){} }
 try{ BQ_.job = JSON.parse(localStorage.getItem('ppe_bomqty_job_v1') || 'null'); }catch(e){ BQ_.job = null; }
 // 이번 조회에서 아직 제대로 못 받은 BOM(끊김·실패 포함)
-function bqLeft_(){ const J = BQ_.job; if(!J || !Array.isArray(J.list)) return []; return J.list.filter(b=>{ const o = BQ_.res[b]; return !(o && o.got >= J.t && (o.st === 'ok' || bqNoBom_(o))); }); }
+function bqLeft_(){ const J = BQ_.job; if(!J || !Array.isArray(J.list)) return []; return J.list.filter(b=>{ const o = BQ_.res[b]; return !(o && (J.t === 0 || o.got >= J.t) && (o.st === 'ok' || bqNoBom_(o))); }); }
 const bqNoBom_ = o=> o.st === 'check' && /No values can be displayed/i.test(o.why || '');
 // 이 기능 전에 끊긴 조회도 이어갈 수 있게, 처음 한 번은 지금 표의 BOM을 이번 조회로 봄(예전에 받은 결과는 완료로 셈)
 if(!localStorage.getItem('ppe_bomqty_job_v1')) BQ_.job = {list: [...new Set(BQ_.rows.map(r=> String(r.bom || '').trim().toUpperCase()).filter(Boolean))], t: 0};
