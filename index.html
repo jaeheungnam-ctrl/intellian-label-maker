@@ -4750,8 +4750,9 @@ const BQ_DB_ = {open: ()=> new Promise((ok, no)=>{ const q = indexedDB.open('ilm
 const bqSaveRes_ = ()=> BQ_DB_.put(BQ_.res);
 BQ_DB_.get().then(r=>{ if(r){ BQ_.res = Object.assign(r, BQ_.res); } else if(Object.keys(BQ_.res).length) bqSaveRes_(); if(currentView === 'bomqty') bqDraw_(); });
 if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}];
-function bqSave_(){ try{ localStorage.setItem(BQ_KEY_, JSON.stringify({rows: BQ_.rows})); localStorage.setItem('ppe_bomqty_job_v1', JSON.stringify(BQ_.job || null)); }catch(e){} }
+function bqSave_(){ try{ localStorage.setItem(BQ_KEY_, JSON.stringify({rows: BQ_.rows})); localStorage.setItem('ppe_bomqty_job_v1', JSON.stringify(BQ_.job || null)); localStorage.setItem('ppe_bomqty_shared_v1', JSON.stringify(BQ_.shared || {})); }catch(e){} }
 try{ BQ_.job = JSON.parse(localStorage.getItem('ppe_bomqty_job_v1') || 'null'); }catch(e){ BQ_.job = null; }
+try{ BQ_.shared = JSON.parse(localStorage.getItem('ppe_bomqty_shared_v1') || '{}') || {}; }catch(e){ BQ_.shared = {}; }
 // 이번 조회에서 아직 제대로 못 받은 BOM(끊김·실패 포함)
 function bqLeft_(){ const J = BQ_.job; if(!J || !Array.isArray(J.list)) return []; return J.list.filter(b=>{ const o = BQ_.res[b]; return !(o && (J.t === 0 || o.got >= J.t) && (o.st === 'ok' || bqNoBom_(o))); }); }
 const bqNoBom_ = o=> o.st === 'check' && /No values can be displayed/i.test(o.why || '');
@@ -4814,6 +4815,11 @@ function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9)
       list.push(mk({k: 'REAL', j: pj, lv: pa[0], code: pa[1], pq: pa[0] === 0 ? 1 : bqNum_(pa[3])})); });
     const real = list.filter(y=> y.p.t !== 'no'); if(real.length) list = real;
     const ko = {k: 'KEEP', j: -1, lv: 0, code: '__KEEP__', pq: 1}, kp = {t: 'keep', total: x.C.total}; list.push({o: ko, p: kp, txt: bqPropTxt_(ko, kp, r.mat, x.C.uom)}); }
+  { const U_ = v=> String(v || '').toUpperCase().trim(), M = U_(r.mat), me = U_(r.bom) + '|' + M;   // 다른 줄에서 정한 같은 위치 변경을 그대로 씀
+    list = list.map(y=>{ const S = (BQ_.shared || {})[M + '|' + U_(y.o.code)]; if(!S || S.from === me || y.o.k === 'KEEP') return y;
+      const C = U_(y.o.code), pa = y.o.lv ? x.R.rows.reduce((t, a)=> t + (a[0] > 0 && !a[5] && U_(a[1]) === C ? bqNum_(a[3]) : 0), 0) || y.o.pq || 1 : 1;
+      const p = {t: S.t, cur: S.cur, nw: S.nw, uom: y.p.uom, shared: S.from}, rest = x.df + ((S.t === 'del' ? 0 : S.nw || 0) - (S.cur || 0)) * pa;
+      return {o: y.o, p, txt: bqPropTxt_(y.o, p, r.mat, x.C.uom) + ' · ' + S.from.split('|')[0] + '에서 정한 값으로 같이 · 이 BOM 남는 차이 ' + (Math.abs(rest) < 1e-9 ? '0 ✓' : (rest > 0 ? '+' : '') + bqFmt_(rest))}; }); }
   const nk = list.filter(y=> y.o.k !== 'KEEP'), pick = list.find(y=> y.o.code === r.to) || (nk.length === 1 ? nk[0] : null);
   return {list, pick}; }
 // 제안 있는 줄 목록(표 순서)
@@ -4821,7 +4827,7 @@ function bqFixRows_(){ const L = []; BQ_.rows.forEach((r, i)=>{ const f = bqFix_
 function bqBulkBar_(){ const L = bqFixRows_(); if(!L.length) return ''; const un = L.filter(y=> !y.f.pick);
   const ks = ['FERT', 'PST', 'PKG', 'ACU'].map(k=> [k, un.filter(y=> y.f.list.some(z=> z.o.k === k)).length]).filter(a=> a[1]);
   return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'no' && y.f.pick.p.t !== 'keep').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
-    + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + '</div>'; }
+    + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + (BQ_.note ? '<span class="bq-bulk-t" style="color:#1baf7a;font-weight:700">✓ ' + escapeHtml(BQ_.note) + '</span>' : '') + '</div>'; }
 function bqToMacro_(){
   const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(), skip = []; let un = 0, cant = 0, keep = 0; const pl = new Set();
   L.forEach(y=>{ if(!y.f.pick){ un++; return; } const p = y.f.pick.p, o = y.f.pick.o, x = bqRowRes_(y.r), c = String(y.r.mat).toUpperCase().trim(), u = (p.uom || x.C.uom || 'EA').toUpperCase();
@@ -4841,6 +4847,15 @@ function bqToMacro_(){
   if(!confirm('SAP BOM 매크로(CS02)로 ' + rows.length + '줄 보낼까요?\n추가 ' + nA + ' · 수량 변경 ' + nQ + ' · 삭제 ' + nD + (warn.length ? '\n\n' + warn.map(w=> '· ' + w).join('\n') : '') + '\n\n매크로 화면에서 확인한 뒤 [SAP에서 실행]을 눌러야 SAP가 바뀌어요.')) return;
   window.postMessage({source: 'ppe-sapbomtool', type: 'toMacro', payload: {mode: 'CS02', werks: P[0] || 'P100', rows}}, '*');
 }
+// 위치 고르기: 기준으로 정하고, 같은 자재·같은 위치가 든 다른 줄(아직 안 고른 줄)도 자동 선택. 자동 선택한 줄 수를 돌려줌
+function bqPickTo_(i, X){ const U_ = v=> String(v || '').toUpperCase().trim(), r = BQ_.rows[i], M = U_(r.mat), me = U_(r.bom) + '|' + M; BQ_.shared = BQ_.shared || {};
+  Object.keys(BQ_.shared).forEach(k=>{ if(BQ_.shared[k].from !== me) return; delete BQ_.shared[k]; BQ_.rows.forEach(q=>{ if(q.via === k){ q.to = ''; q.via = ''; } }); });
+  r.to = X; r.via = '';
+  const f = bqFix_(r, bqRowRes_(r)), y = f && f.list.find(z=> z.o.code === X);
+  if(!y || y.o.k === 'KEEP' || y.p.t === 'no' || y.p.shared) return 0;
+  const k = M + '|' + U_(X); BQ_.shared[k] = {t: y.p.t, cur: y.p.cur, nw: y.p.nw, from: me}; let n = 0;
+  BQ_.rows.forEach(q=>{ if(q === r || q.to || U_(q.mat) !== M) return; const g = bqFix_(q, bqRowRes_(q)); if(g && g.list.some(z=> U_(z.o.code) === U_(X))){ q.to = X; q.via = k; n++; } });
+  return n; }
 function bqCardHtml_(){ const L = bqFixRows_(), n = L.length; if(BQ_.card > n) BQ_.card = n; let m;
   if(BQ_.card >= n){ const un = L.filter(y=> !y.f.pick).length;
     m = '<div class="bq-cm-sum"><h3>검토 끝</h3><p>제안 ' + n + '건 · 위치 고름 <b>' + (n - un) + '</b>건 · 안 고름 <b' + (un ? ' style="color:#e34948"' : '') + '>' + un + '</b>건</p><button type="button" class="btn" id="bqCardTop">처음으로</button> <button type="button" class="mbc-copy" id="bqCardX">닫기</button></div>'; }
@@ -4991,7 +5006,7 @@ function bqDraw_(){
   if(q('bqJobX')) q('bqJobX').onclick = ()=>{ BQ_.job = null; bqSave_(); bqDraw_(); }; if(q('bqPick')) q('bqPick').onclick = bqPick_;
   if(q('bqStop')) q('bqStop').onclick = ()=>{ location.href = 'ilmsap:stop/1'; if(BQ_.run) BQ_.run.stopping = true; bqDraw_(); };
   q('bqAdd').onclick = ()=>{ BQ_.rows.push({bom: '', mat: '', goal: ''}); bqSave_(); bqDraw_(); const L = el.querySelectorAll('.bq-c[data-k="' + BQ_K3_[0] + '"]'); if(L.length) L[L.length - 1].focus(); };
-  q('bqClear').onclick = ()=>{ if(!confirm('검증 표를 비울까요? (SAP 조회 결과는 이 PC에 남아요)')) return; BQ_.rows = [{bom: '', mat: '', goal: ''}]; BQ_.open = -1; BQ_.sel = null; bqSave_(); bqDraw_(); };
+  q('bqClear').onclick = ()=>{ if(!confirm('검증 표를 비울까요? (SAP 조회 결과는 이 PC에 남아요)')) return; BQ_.rows = [{bom: '', mat: '', goal: ''}]; BQ_.shared = {}; BQ_.open = -1; BQ_.sel = null; bqSave_(); bqDraw_(); };
   q('bqColReset').onclick = ()=>{ BQ_LAY_ = {order: BQ_COLS_DEF_.slice(), w: {}}; bqLaySave_(); bqDraw_(); };
   q('bqCopy').onclick = e=>{ bqCopy_(); const b = e.target, t = b.textContent; b.textContent = '복사됨 ✓'; setTimeout(()=> b.textContent = t, 1100); };
   // 열 너비: 제목 오른쪽 끝을 끌기
@@ -5042,7 +5057,7 @@ function bqDraw_(){
       if((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')){ e.preventDefault(); const L = []; for(let i = B.r0; i <= B.r1; i++){ const a = []; for(let j = B.c0; j <= B.c1; j++) a.push((BQ_.rows[i] || {})[BQ_K3_[j]] || ''); L.push(a.join('\t')); } try{ navigator.clipboard.writeText(L.join('\n')); }catch(x){} return; }
       if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); for(let i = B.r0; i <= B.r1; i++) for(let j = B.c0; j <= B.c1; j++) if(BQ_.rows[i]) bqSetCell_(i, j, ''); bqSave_(); bqDraw_(); return; }
       if(/^Arrow/.test(e.key) || e.key === 'Enter' || e.key === 'Tab'){ BQ_.sel = null; bqSelPaint_(); } }, true); });
-  el.querySelectorAll('[data-to]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.r; if(!BQ_.rows[i]) return; BQ_.rows[i].to = b.dataset.to; if(BQ_.card != null && b.closest('.bq-cm')) BQ_.card++; bqSave_(); bqDraw_(); });
+  el.querySelectorAll('[data-to]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.r; if(!BQ_.rows[i]) return; const n = bqPickTo_(i, b.dataset.to); BQ_.note = n ? b.dataset.to + ' — 같은 자재가 든 BOM ' + n + '개도 같이 골랐어요(같은 값으로 계산)' : ''; if(BQ_.card != null && b.closest('.bq-cm')) BQ_.card++; bqSave_(); bqDraw_(); });
   el.querySelectorAll('[data-o]').forEach(b=> b.onclick = ()=>{ const i = +b.dataset.o; BQ_.open = BQ_.open === i ? -1 : i; bqDraw_(); });
   el.querySelectorAll('[data-d]').forEach(b=> b.onclick = ()=>{ BQ_.rows.splice(+b.dataset.d, 1); if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}]; BQ_.open = -1; BQ_.sel = null; bqSave_(); bqDraw_(); });
 }
