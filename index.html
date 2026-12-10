@@ -915,6 +915,24 @@
 .mbc-live.fx .mbc-prog i::after{content:''; position:absolute; right:-4px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; background:radial-gradient(#fff, rgba(255,255,255,0) 70%); animation:mbcGlow 1s ease-in-out infinite alternate; animation-delay:var(--d);}
 .mbc-live.fx .mbc-log li:first-child{color:#3bceac; animation:mbcSlide .5s cubic-bezier(.3,1.5,.5,1);}
 .mbc-confetti{position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden;} .mbc-confetti i{position:absolute; top:-14px; width:9px; height:14px; animation:mbcFall 2.4s cubic-bezier(.2,.6,.4,1) forwards;}
+/* 진행 창: 네모 없이 투명 배경 + 흐림, 진행 내용만 (2026-12-10 사용자 요청) */
+.mbc-full{background:color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter:blur(10px) saturate(1.2);}
+body:has(#mbcFull) .mbc-live:not(.mbc-full-in){display:none;}
+.mbc-full .mbc-live.fx{background:none; box-shadow:none; color:var(--ink); animation:none; overflow:visible;} .mbc-full .mbc-live.fx::before, .mbc-full .mbc-live.fx::after, .mbc-full .mbc-pts{display:none;}
+.mbc-full .mbc-live.fx b, .mbc-full .mbc-full-tt{color:var(--ink);} .mbc-full .mbc-live-n, .mbc-full .mbc-live.fx .mbc-live-warn, .mbc-full .mbc-live.fx .mbc-live-sum, .mbc-full .mbc-full-h, .mbc-full .mbc-full-foot{color:var(--muted);}
+.mbc-full .mbc-full-l, .mbc-full .mbc-full-r{background:none; border:0; padding:0;}
+.mbc-full .mbc-mini-btn{border-color:color-mix(in srgb, var(--ink) 25%, transparent); color:var(--ink);}
+.mbc-full .mbc-live.fx .mbc-step{background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--muted);} .mbc-full .mbc-live.fx .mbc-step.done{color:var(--ink);} .mbc-full .mbc-live.fx .mbc-step-line{background:linear-gradient(90deg, color-mix(in srgb, var(--ink) 12%, transparent), color-mix(in srgb, var(--ink) 40%, transparent), color-mix(in srgb, var(--ink) 12%, transparent)); background-size:200% 100%;}
+.mbc-full .mbc-live.fx .mbc-step.on i{color:#7a3cff;}
+.mbc-full .mbc-live.fx .mbc-next .mbc-tag{background:color-mix(in srgb, var(--ink) 10%, transparent); color:var(--ink);} .mbc-full .mbc-live.fx .mbc-next{color:var(--muted);} .mbc-full .mbc-live.fx .mbc-next b{color:#138a64; text-shadow:none;}
+.mbc-full .mbc-live.fx .mbc-now{background-image:linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, #ff5c8a 50%, var(--ink) 60%, var(--ink) 100%);}
+.mbc-full .mbc-live.fx .mbc-prog{background:color-mix(in srgb, var(--ink) 10%, transparent);} .mbc-full .mbc-live.fx .mbc-prog i::after{background:radial-gradient(#ff5c8a, rgba(255,92,138,0) 70%);}
+.mbc-full .mbc-q li{background:none; border-bottom:1px solid color-mix(in srgb, var(--ink) 7%, transparent); border-radius:0;} .mbc-full .mbc-q-req{color:var(--muted);}
+.mbc-full .mbc-q .st-ok .mbc-q-ico, .mbc-full .mbc-q .st-ok .mbc-q-st{color:#138a64;} .mbc-full .mbc-q .st-bad .mbc-q-ico, .mbc-full .mbc-q .st-bad .mbc-q-st{color:#d03b3b;} .mbc-full .mbc-q .st-dup .mbc-q-ico, .mbc-full .mbc-q .st-dup .mbc-q-st{color:#b07d00;}
+.mbc-full .mbc-q .st-now{background:linear-gradient(90deg, rgba(255,92,138,.16), rgba(77,157,224,.12)); box-shadow:none; border-radius:8px;} .mbc-full .mbc-q .st-now .mbc-q-ico{color:#ff5c8a;}
+.mbc-full .mbc-full-log li{color:var(--muted);} .mbc-full .mbc-full-log li .mono{color:color-mix(in srgb, var(--ink) 40%, transparent);} .mbc-full .mbc-full-log li.first, .mbc-full .mbc-live.fx .mbc-full-log li:first-child{background:none; color:var(--ink); font-weight:600;} .mbc-full .mbc-full-log .lg-res{color:#138a64;} .mbc-full .mbc-full-log .lg-stop{color:#d03b3b;}
+.mbc-full .mbc-stop.wait{background:color-mix(in srgb, var(--ink) 10%, transparent); color:var(--ink);}
+.mbc-full.mini{background:none; backdrop-filter:none;} .mbc-full.mini .mbc-full-in{backdrop-filter:blur(10px); background:color-mix(in srgb, var(--surface) 55%, transparent);}
 @keyframes mbcBg{0%,100%{background-position:0% 50%} 50%{background-position:100% 50%}} @keyframes mbcRot{to{--mbcA:360deg}} @keyframes mbcRot2{to{transform:rotate(360deg)}}
 @keyframes mbcRise{0%{transform:translateY(0) scale(.6); opacity:0} 15%{opacity:1} 100%{transform:translateY(-260px) translateX(20px) scale(1.1); opacity:0}}
 @keyframes mbcHop{0%,100%{transform:translateY(0) scale(1)} 40%{transform:translateY(-8px) scale(1.25)}} @keyframes mbcSweep{to{background-position:-200% 0}} @keyframes mbcShine{from{background-position:150% 0} to{background-position:-150% 0}}
