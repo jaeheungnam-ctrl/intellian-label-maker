@@ -4994,7 +4994,9 @@ function bqDraw_(){
         return tr; }).join('')
     + '</tbody></table></div></div>';
   if(BQ_.card != null) html += bqCardHtml_();
+  const sc0 = el.querySelector('.bq-scroll'), ss = sc0 ? [sc0.scrollTop, sc0.scrollLeft] : null, ws = window.scrollY;
   el.innerHTML = html;
+  { const sc1 = el.querySelector('.bq-scroll'); if(sc1 && ss){ sc1.scrollTop = ss[0]; sc1.scrollLeft = ss[1]; } if(Math.abs(window.scrollY - ws) > 1) window.scrollTo(0, ws); }
   const q = id=> el.querySelector('#' + id);
   if(q('bqToMacro')) q('bqToMacro').onclick = bqToMacro_;
   if(q('bqCardGo')) q('bqCardGo').onclick = ()=>{ BQ_.card = 0; if(document.activeElement) document.activeElement.blur(); bqDraw_(); };
