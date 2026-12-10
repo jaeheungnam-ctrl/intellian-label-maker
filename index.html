@@ -888,9 +888,9 @@
 .mbc-chips{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px;} .mbc-chip{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:color-mix(in srgb, var(--ink) 6%, transparent);} .mbc-chip i{width:7px; height:7px; border-radius:50%; background:#e34948;}
 .mbc-tbl{width:100%; border-collapse:collapse; font-size:12.5px;} .mbc-tbl th{text-align:left; font-weight:600; color:var(--muted); font-size:11.5px; padding:9px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td{padding:10px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td.mono{font-family:Consolas,monospace;}
 .bq-card{padding:12px 14px;} .bq-stop{border-color:#e34948; color:#e34948;} .bq-hint{font-size:11.5px; color:var(--muted); margin:0 0 8px;}
-.bq-scroll{overflow-x:auto;}
+.bq-scroll{overflow:auto; max-height:calc(100vh - 230px); min-height:240px;} #view-bomqty > .mbc-bar{position:sticky; top:0; z-index:6; background:var(--paper); padding:8px 0; margin-bottom:8px;} .bq-fr{display:inline-flex; align-items:center; gap:3px; cursor:pointer;} .bq-fr input{margin:0; cursor:pointer;}
 .bq-tbl{table-layout:fixed; border-collapse:collapse; font-size:12px;}
-.bq-tbl th{position:relative; text-align:left; font-weight:700; font-size:11px; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--border); background:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:grab; user-select:none;}
+.bq-tbl th{position:sticky; top:0; z-index:2; text-align:left; font-weight:700; font-size:11px; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--border); background:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:grab; user-select:none;}
 .bq-tbl th.num{text-align:right;} .bq-tbl th.drag{opacity:.4;} .bq-tbl th.over{box-shadow:inset 3px 0 0 #3b82f6;}
 .bq-rs{position:absolute; top:0; right:0; width:7px; height:100%; cursor:col-resize;} .bq-rs:hover, body.bq-resizing .bq-rs{background:color-mix(in srgb, #3b82f6 35%, transparent);}
 body.bq-resizing{cursor:col-resize; user-select:none;}
@@ -4939,7 +4939,7 @@ function bqStateTxt_(x){ return x.k === 'todo' ? '조회 전' : x.k === 'chk' ? 
 function renderBomQty(){ const el = document.getElementById('view-bomqty'); if(el.dataset.drawn) return; bqDraw_(); }
 const BQ_COLS_KEY_ = 'ppe_bomqty_cols_v1';
 const BQ_COLS_ = {
-  no: ['#', 34], bom: ['대상 BOM', 150], mat: ['대상 자재', 130], goal: ['목표', 64], sap: ['SAP 총수량', 92], diff: ['차이', 64], where: ['들어간 곳', 70],
+  no: ['시작', 54], bom: ['대상 BOM', 150], mat: ['대상 자재', 130], goal: ['목표', 64], sap: ['SAP 총수량', 92], diff: ['차이', 64], where: ['들어간 곳', 70],
   st: ['상태', 96], why: ['사유', 120], fix: ['변경 제안', 260], more: ['', 54], del: ['', 34]};
 const BQ_COLS_DEF_ = Object.keys(BQ_COLS_);
 let BQ_LAY_ = {order: BQ_COLS_DEF_.slice(), w: {}};
@@ -4951,7 +4951,7 @@ function bqCell_(k, r, i, x){
   const inp = (kk, ph, c)=> '<input class="bq-c ' + (c || '') + '" data-r="' + i + '" data-k="' + kk + '" value="' + esc(r[kk] || '') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">';
   const sc = ok ? (!x.C.hits.length ? '#e34948' : x.df == null ? 'var(--muted-2)' : Math.abs(x.df) < 1e-9 ? '#1baf7a' : '#e34948') : x.k === 'err' ? '#e34948' : x.k === 'chk' ? '#f0a020' : 'var(--muted-2)';
   switch(k){
-    case 'no': return '<td class="bq-no' + (i + 1 === bqFrom_() && bqFrom_() > 1 ? ' from' : '') + '" data-from="' + (i + 1) + '" title="여기부터 조회">' + (i + 1 === bqFrom_() && bqFrom_() > 1 ? '▶' : '') + (i + 1) + '</td>';
+    case 'no': return '<td class="bq-no' + (i + 1 === bqFrom_() && bqFrom_() > 1 ? ' from' : '') + '" data-from="' + (i + 1) + '" title="여기부터 조회"><label class="bq-fr"><input type="radio" name="bqFromR"' + (i + 1 === bqFrom_() ? ' checked' : '') + '>' + (i + 1) + '</label></td>';
     case 'bom': return '<td class="bq-in">' + inp('bom', i ? '' : 'GW1-40A4D-TL1', 'mono') + '</td>';
     case 'mat': return '<td class="bq-in">' + inp('mat', i ? '' : 'FH0076', 'mono') + '</td>';
     case 'goal': return '<td class="bq-in">' + inp('goal', i ? '' : '12', 'num') + '</td>';
