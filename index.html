@@ -876,6 +876,33 @@
 .mbc-live-sum{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;} .mbc-log{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted);} .mbc-log li:first-child{animation:mbcIn .35s ease-out;} .mbc-log li:nth-child(n+3){opacity:.6;}
 @keyframes mbcSpin{to{transform:rotate(360deg)}} @keyframes mbcStripe{to{background-position:16px 0}} @keyframes mbcIn{from{opacity:0; transform:translateY(4px)}}
 @keyframes mbcPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, #1baf7a 55%, transparent)} 100%{box-shadow:0 0 0 8px transparent}}
+@property --mbcA{syntax:'<angle>'; inherits:false; initial-value:0deg;}
+.mbc-live.fx{position:relative; isolation:isolate; overflow:hidden; border:0; color:#fff; background:linear-gradient(120deg, #1b1446, #2a1b6b, #0f3a6b, #123f5a, #2a1b6b); background-size:400% 400%; animation:mbcBg 6s ease-in-out infinite; animation-delay:var(--d); box-shadow:0 10px 40px -10px rgba(120,80,255,.55), 0 0 0 1px rgba(255,255,255,.06) inset;}
+.mbc-live.fx::before{content:''; position:absolute; inset:0; padding:2px; border-radius:inherit; background:conic-gradient(from var(--mbcA), #ff5c8a, #ffd23f, #3bceac, #4d9de0, #b388ff, #ff5c8a); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:mbcRot 3s linear infinite; animation-delay:var(--d); z-index:-1;}
+.mbc-live.fx::after{content:''; position:absolute; inset:-40%; background:radial-gradient(circle at 30% 30%, rgba(179,136,255,.35), transparent 40%), radial-gradient(circle at 70% 70%, rgba(59,206,172,.28), transparent 40%); animation:mbcRot2 6s linear infinite; animation-delay:var(--d); z-index:-2; pointer-events:none;}
+.mbc-live.fx .mbc-live-warn, .mbc-live.fx .mbc-live-sum, .mbc-live.fx .mbc-log{color:rgba(255,255,255,.72);} .mbc-live.fx b{color:#fff;}
+.mbc-pts{position:absolute; inset:0; pointer-events:none; z-index:-1;} .mbc-pts i{position:absolute; bottom:-10px; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 10px 3px rgba(179,136,255,.9); opacity:0; animation:mbcRise 6s linear infinite; animation-delay:calc(var(--d) + var(--k) * -.75s);}
+.mbc-pts i:nth-child(even){width:4px; height:4px; box-shadow:0 0 8px 2px rgba(59,206,172,.9);}
+.mbc-live.fx .mbc-spin{width:auto; height:auto; border:0; display:inline-flex; gap:4px; animation:none;} .mbc-spin b{width:8px; height:8px; border-radius:50%; background:linear-gradient(#ffd23f, #ff5c8a); box-shadow:0 0 10px #ff5c8a; animation:mbcHop 1.2s ease-in-out infinite; animation-delay:var(--d);}
+.mbc-spin b:nth-child(2){animation-delay:calc(var(--d) - 1s); background:linear-gradient(#3bceac, #4d9de0); box-shadow:0 0 10px #3bceac;} .mbc-spin b:nth-child(3){animation-delay:calc(var(--d) - .8s); background:linear-gradient(#b388ff, #4d9de0); box-shadow:0 0 10px #b388ff;}
+.mbc-live.fx .mbc-step{background:rgba(255,255,255,.08); color:rgba(255,255,255,.6);} .mbc-live.fx .mbc-step.done{color:#fff;} .mbc-live.fx .mbc-step-line{background:linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.5), rgba(255,255,255,.15)); background-size:200% 100%; animation:mbcSweep 1.5s linear infinite;}
+.mbc-live.fx .mbc-step.on{background:linear-gradient(90deg, #ff5c8a, #b388ff, #4d9de0); background-size:200% 100%; color:#fff; box-shadow:0 0 18px rgba(255,92,138,.6); animation:mbcPop .5s cubic-bezier(.3,1.6,.5,1), mbcSweep 2s linear infinite; animation-delay:0s, var(--d);}
+.mbc-live.fx .mbc-step.on i{background:#fff; color:#2a1b6b; animation:mbcRing 1.4s ease-out infinite;}
+.mbc-live.fx .mbc-tag{background:linear-gradient(90deg, #ffd23f, #ff8c42); color:#1d1b18;} .mbc-live.fx .mbc-next .mbc-tag{background:rgba(255,255,255,.14); color:#fff;} .mbc-live.fx .mbc-next{color:rgba(255,255,255,.82);} .mbc-live.fx .mbc-next b{color:#3bceac; text-shadow:0 0 12px rgba(59,206,172,.8);}
+.mbc-live.fx .mbc-now{font-size:17px; animation:mbcIn .45s cubic-bezier(.3,1.5,.5,1);} .mbc-live.fx .mbc-now{background:linear-gradient(90deg, #fff 0%, #fff 40%, #ffd23f 50%, #fff 60%, #fff 100%); background-size:300% 100%; -webkit-background-clip:text; background-clip:text;}
+.mbc-live.fx .mbc-now{color:transparent; animation:mbcIn .45s cubic-bezier(.3,1.5,.5,1), mbcShine 2s linear infinite; animation-delay:0s, var(--d);} .mbc-live.fx .mbc-now .mbc-tag{-webkit-text-fill-color:#1d1b18;}
+.mbc-live.fx .mbc-dot{background:#3bceac; box-shadow:0 0 12px #3bceac;}
+.mbc-live.fx .mbc-prog{height:10px; background:rgba(255,255,255,.1); overflow:visible;} .mbc-live.fx .mbc-prog i{position:relative; border-radius:999px; background:linear-gradient(90deg, #ff5c8a, #ffd23f, #3bceac, #4d9de0, #b388ff, #ff5c8a); background-size:300% 100%; box-shadow:0 0 16px rgba(255,92,138,.7), 0 0 30px rgba(77,157,224,.5); animation:mbcSweep 2s linear infinite; animation-delay:var(--d); transition:width .8s cubic-bezier(.3,1.3,.5,1);}
+.mbc-live.fx .mbc-prog i::after{content:''; position:absolute; right:-6px; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:50%; background:radial-gradient(#fff, rgba(255,255,255,0) 70%); animation:mbcGlow 1s ease-in-out infinite alternate; animation-delay:var(--d);}
+.mbc-live.fx .mbc-log li:first-child{color:#3bceac; animation:mbcSlide .5s cubic-bezier(.3,1.5,.5,1);}
+.mbc-confetti{position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden;} .mbc-confetti i{position:absolute; top:-14px; width:9px; height:14px; animation:mbcFall 2.4s cubic-bezier(.2,.6,.4,1) forwards;}
+@keyframes mbcBg{0%,100%{background-position:0% 50%} 50%{background-position:100% 50%}} @keyframes mbcRot{to{--mbcA:360deg}} @keyframes mbcRot2{to{transform:rotate(360deg)}}
+@keyframes mbcRise{0%{transform:translateY(0) scale(.6); opacity:0} 15%{opacity:1} 100%{transform:translateY(-260px) translateX(20px) scale(1.1); opacity:0}}
+@keyframes mbcHop{0%,100%{transform:translateY(0) scale(1)} 40%{transform:translateY(-8px) scale(1.25)}} @keyframes mbcSweep{to{background-position:-200% 0}} @keyframes mbcShine{from{background-position:150% 0} to{background-position:-150% 0}}
+@keyframes mbcPop{0%{transform:scale(.7)} 100%{transform:scale(1)}} @keyframes mbcRing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)} 100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+@keyframes mbcGlow{from{transform:scale(.7); opacity:.6} to{transform:scale(1.4); opacity:1}} @keyframes mbcSlide{from{opacity:0; transform:translateX(-14px)}}
+@keyframes mbcFall{0%{transform:translate(0,0) rotate(0)} 100%{transform:translate(var(--dx), 105vh) rotate(var(--r)); opacity:.9}}
+@media (prefers-reduced-motion: reduce){.mbc-live.fx, .mbc-live.fx::before, .mbc-live.fx::after, .mbc-pts i, .mbc-spin b, .mbc-live.fx .mbc-step, .mbc-live.fx .mbc-step-line, .mbc-live.fx .mbc-now, .mbc-live.fx .mbc-prog i, .mbc-live.fx .mbc-prog i::after{animation:none !important;} .mbc-live.fx .mbc-now{color:#fff;}}
 @media (prefers-reduced-motion: reduce){.mbc-spin,.mbc-dot,.mbc-step.on i,.mbc-prog.live i,.mbc-now,.mbc-next,.mbc-log li{animation:none !important;}}
 .mbc-prog{height:6px; border-radius:999px; background:color-mix(in srgb, var(--ink) 8%, transparent); overflow:hidden; flex:1; min-width:120px;} .mbc-prog i{display:block; height:100%; background:var(--bento-hot); transition:width .3s;}
 .mbc-grid{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:16px;}
@@ -4664,13 +4691,16 @@ function mbcParse_(t){
   if(d.st !== 'ok') d.end = true;
   return d;
 }
+function mbcConfetti_(){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = document.createElement('div'); w.className = 'mbc-confetti'; const c = ['#ff5c8a', '#ffd23f', '#3bceac', '#4d9de0', '#b388ff', '#ff8c42'];
+  for(let i = 0; i < 90; i++){ const p = document.createElement('i'); p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + c[i % c.length] + ';--dx:' + (Math.random() * 240 - 120) + 'px;--r:' + (Math.random() * 900 - 450) + 'deg;animation-delay:' + (Math.random() * .4) + 's;animation-duration:' + (1.8 + Math.random() * 1.4) + 's;' + (i % 3 ? '' : 'border-radius:50%;'); w.appendChild(p); }
+  document.body.appendChild(w); setTimeout(()=> w.remove(), 3800); }
 async function mbcPoll_(h, since){
   clearInterval(MBC_.t); const t0 = Date.now(); let last = '';
   MBC_.t = setInterval(async ()=>{
     if(Date.now() - t0 > 15 * 60000){ clearInterval(MBC_.t); MBC_.run = null; mbcDraw_(); return; }
     let t = ''; try{ const f = await h.getFile(); if(f.lastModified < since) return; t = await mbcReadFile_(f); }catch(e){ return; }
     if(t === last) return; last = t; const d = mbcParse_(t); if(!d) return;
-    if(d.end){ clearInterval(MBC_.t); MBC_.run = null; if(d.st === 'ok'){ MBC_.d = d; MBC_.i = 0; MBC_.copied = new Set(); } else MBC_.d = Object.assign({}, MBC_.d || {list: []}, {st: d.st, why: d.why, sapAt: d.at});
+    if(d.end){ clearInterval(MBC_.t); MBC_.run = null; if(d.st === 'ok'){ mbcConfetti_(); MBC_.d = d; MBC_.i = 0; MBC_.copied = new Set(); } else MBC_.d = Object.assign({}, MBC_.d || {list: []}, {st: d.st, why: d.why, sapAt: d.at});
       try{ localStorage.setItem(MBC_KEY_, JSON.stringify(MBC_.d)); }catch(e){} }
     else { const o = MBC_.run || {}, log = (o.log || []).slice(); const now = d.now || o.now || null;
       if(o.now && now && o.now.t !== now.t) log.unshift(o.now); MBC_.run = {h, prog: d.prog, total: d.total, now, log: log.slice(0, 4), dups: d.dups.length, done: d.list.length, req: d.list.filter(x=> x.crq === 'done').length}; }
@@ -5071,7 +5101,7 @@ function mbcDraw_(){
   if(R && R.needPick) html += '<div class="mbc-banner info">📂 <div><b>결과 파일을 한 번만 골라 주세요.</b> 매크로가 끝나면 다운로드 폴더의 <b>SAP매크로_결과.txt</b>에 결과를 남겨요. 한 번 골라 두면 다음부터는 자동으로 읽어요. <button type="button" class="mbc-copy" id="mbcPick" style="margin-left:8px">📂 결과 파일 고르기</button></div></div>';
   else if(R) { const m = String(R.prog || '').match(/(\d+)\/(\d+)/), pct = m ? Math.round(m[1] / m[2] * 100) : 0;
     const ph = (R.now && R.now.ph) || 'chk', steps = [['dup', '중복 정리'], ['chk', '신호등 점검'], ['crq', '생성 요청']], at = steps.findIndex(x=> x[0] === ph);
-    html += '<div class="mbc-live" role="status" aria-live="polite"><div class="mbc-live-hd"><span class="mbc-spin" aria-hidden="true"></span><b>SAP에서 작업 중이에요</b><span class="mbc-live-n">' + (m ? '보드 ' + m[1] + ' / ' + m[2] : '') + '</span><span class="mbc-live-warn">끝날 때까지 SAP 화면을 건드리지 마세요</span></div>'
+    html += '<div class="mbc-live fx" role="status" aria-live="polite" style="--d:-' + (Date.now() % 6000) + 'ms"><span class="mbc-pts" aria-hidden="true">' + [8, 22, 37, 51, 64, 76, 88, 95].map((x, i)=> '<i style="left:' + x + '%;--k:' + i + '"></i>').join('') + '</span><div class="mbc-live-hd"><span class="mbc-spin" aria-hidden="true"><b></b><b></b><b></b></span><b>SAP에서 작업 중이에요</b><span class="mbc-live-n">' + (m ? '보드 ' + m[1] + ' / ' + m[2] : '') + '</span><span class="mbc-live-warn">끝날 때까지 SAP 화면을 건드리지 마세요</span></div>'
       + '<div class="mbc-steps">' + steps.map((x, i)=> '<span class="mbc-step' + (i < at ? ' done' : i === at ? ' on' : '') + '"><i>' + (i < at ? '✓' : i + 1) + '</i>' + x[1] + '</span>').join('<span class="mbc-step-line"></span>') + '</div>'
       + (R.now ? '<div class="mbc-now"><span class="mbc-tag">지금</span><span class="mbc-dot"></span>' + escapeHtml(R.now.t) + '</div>'
         + '<div class="mbc-next"><span class="mbc-tag">다음</span>' + (R.now.nx ? '→ ' + escapeHtml(R.now.nx) : '<b>✓ 완료 예정</b>') + '</div>'
