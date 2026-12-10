@@ -895,7 +895,7 @@
 .bq-rs{position:absolute; top:0; right:0; width:7px; height:100%; cursor:col-resize;} .bq-rs:hover, body.bq-resizing .bq-rs{background:color-mix(in srgb, #3b82f6 35%, transparent);}
 body.bq-resizing{cursor:col-resize; user-select:none;}
 .bq-tbl td{padding:0 6px; height:26px; border-bottom:1px solid var(--border-soft); vertical-align:middle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.bq-tbl td.bq-in{padding:0;} .bq-tbl td.bq-no{color:var(--muted-2); font-size:11px; text-align:right; cursor:pointer;} .bq-tbl td.bq-no:hover{color:#1d6fd8;} .bq-tbl td.bq-no.from{color:#1d6fd8; font-weight:700;} .bq-from{display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--muted);} .bq-from input{width:64px; padding:4px 6px; border:1px solid var(--border); border-radius:6px; font:inherit;}
+.bq-tbl td.bq-in{padding:0;} .bq-tbl td.bq-no{color:var(--muted-2); font-size:11px; text-align:right; cursor:pointer;} .bq-tbl td.bq-no:hover{color:#1d6fd8;}
 .bq-tbl tbody tr:hover > td{background:color-mix(in srgb, var(--ink) 3%, transparent);}
 .bq-st{display:inline-flex; align-items:center; gap:5px; font-weight:600;} .bq-st i{width:7px; height:7px; border-radius:50%; flex:0 0 auto;}
 .bq-tbl .num{text-align:right;}
@@ -4750,14 +4750,13 @@ const BQ_DB_ = {open: ()=> new Promise((ok, no)=>{ const q = indexedDB.open('ilm
 const bqSaveRes_ = ()=> BQ_DB_.put(BQ_.res);
 BQ_DB_.get().then(r=>{ if(r){ BQ_.res = Object.assign(r, BQ_.res); } else if(Object.keys(BQ_.res).length) bqSaveRes_(); if(currentView === 'bomqty') bqDraw_(); });
 if(!BQ_.rows.length) BQ_.rows = [{bom: '', mat: '', goal: ''}];
-function bqSave_(){ try{ localStorage.setItem(BQ_KEY_, JSON.stringify({rows: BQ_.rows})); localStorage.setItem('ppe_bomqty_job_v1', JSON.stringify(BQ_.job || null)); localStorage.setItem('ppe_bomqty_shared_v1', JSON.stringify(BQ_.shared || {})); }catch(e){} }
+const bqU_ = v=> String(v || '').toUpperCase().trim();
+function bqSave_(){ try{ localStorage.setItem(BQ_KEY_, JSON.stringify({rows: BQ_.rows})); localStorage.setItem('ppe_bomqty_job_v1', JSON.stringify(BQ_.job || null)); localStorage.setItem('ppe_bomqty_shared_v1', JSON.stringify(BQ_.shared)); }catch(e){} }
 try{ BQ_.job = JSON.parse(localStorage.getItem('ppe_bomqty_job_v1') || 'null'); }catch(e){ BQ_.job = null; }
 try{ BQ_.shared = JSON.parse(localStorage.getItem('ppe_bomqty_shared_v1') || '{}') || {}; }catch(e){ BQ_.shared = {}; }
 // 이번 조회에서 아직 제대로 못 받은 BOM(끊김·실패 포함)
-function bqLeft_(){ const J = BQ_.job; if(!J || !Array.isArray(J.list)) return []; return J.list.filter(b=>{ const o = BQ_.res[b]; return !(o && (J.t === 0 || o.got >= J.t) && (o.st === 'ok' || bqNoBom_(o))); }); }
+function bqLeft_(){ const J = BQ_.job; if(!J || !Array.isArray(J.list)) return []; return J.list.filter(b=>{ const o = BQ_.res[b]; return !(o && o.got >= J.t && (o.st === 'ok' || bqNoBom_(o))); }); }
 const bqNoBom_ = o=> o.st === 'check' && /No values can be displayed/i.test(o.why || '');
-// 이 기능 전에 끊긴 조회도 이어갈 수 있게, 처음 한 번은 지금 표의 BOM을 이번 조회로 봄(예전에 받은 결과는 완료로 셈)
-if(!localStorage.getItem('ppe_bomqty_job_v1')) BQ_.job = {list: [...new Set(BQ_.rows.map(r=> String(r.bom || '').trim().toUpperCase()).filter(Boolean))], t: 0};
 // SAP 숫자 글자 → 수: 1,234.5 / 1.234,5 / 4 / 0,5. ponytail: 쉼표만 있고 뒤가 정확히 3자리면 천 단위로 봄(1,000 = 1000)
 function bqNum_(v){ let t = String(v || '').replace(/\s/g, ''); if(!t) return 0; const c = t.lastIndexOf(','), p = t.lastIndexOf('.');
   if(c >= 0 && p >= 0) t = c > p ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
@@ -4776,11 +4775,11 @@ function bqParse_(t){
   return d;
 }
 // 품번 몸통: 끝의 (P)와 _A 같은 버전 한 글자를 뗌 → 몸통이 같고 품번이 다르면 "비슷한 품번"
-function bqBase_(c){ return String(c || '').toUpperCase().trim().replace(/\(P\)$/, '').replace(/_[A-Z]$/, ''); }
+function bqBase_(c){ return bqU_(c || '').replace(/\(P\)$/, '').replace(/_[A-Z]$/, ''); }
 function bqCalc_(rows, mat){
-  const M = String(mat || '').toUpperCase().trim(), B = bqBase_(M), st = [], hits = [], sim = []; let uom = '';
+  const M = bqU_(mat || ''), B = bqBase_(M), st = [], hits = [], sim = []; let uom = '';
   rows.forEach(a=>{ const r = {lv: a[0], code: a[1], desc: a[2], qty: bqNum_(a[3]), uom: a[4], del: !!a[5]}; st[r.lv] = r; st.length = r.lv + 1; if(!M || r.lv === 0) return;
-    const C = String(r.code).toUpperCase().trim(), same = C === M, like = !same && B && bqBase_(C) === B; if(!same && !like) return;
+    const C = bqU_(r.code), same = C === M, like = !same && B && bqBase_(C) === B; if(!same && !like) return;
     const par = st[r.lv - 1], pq = par && r.lv > 1 ? par.qty : 1;
     const x = {path: st.slice(0, r.lv).map(p=> p ? p.code : '?'), code: r.code, desc: r.desc, uom: r.uom, qty: r.qty, pq, per: pq ? r.qty / pq : 0, del: r.del};
     if(same){ hits.push(x); uom = uom || r.uom; } else sim.push(x); });
@@ -4788,36 +4787,36 @@ function bqCalc_(rows, mat){
 }
 // 변경 제안: 적용 위치 후보(완제품 + -PST/-PKG/-ACU) → 위치별 제안
 const BQ_KN_ = {FERT: '완제품', PST: 'PST', PKG: 'PKG', ACU: 'ACU', REAL: '실제 위치', KEEP: '유지'};
-function bqOpts_(R){ const o = []; R.rows.forEach((a, j)=>{ if(a[5]) return; const k = a[0] === 0 ? (j === 0 ? 'FERT' : '') : ((String(a[1]).toUpperCase().trim().match(/-(PST|PKG|ACU)$/) || [])[1] || ''); if(k) o.push({k, j, lv: a[0], code: a[1], pq: a[0] === 0 ? 1 : bqNum_(a[3])}); }); return o; }
+function bqOpts_(R){ const o = []; R.rows.forEach((a, j)=>{ if(a[5]) return; const k = a[0] === 0 ? (j === 0 ? 'FERT' : '') : ((bqU_(a[1]).match(/-(PST|PKG|ACU)$/) || [])[1] || ''); if(k) o.push({k, j, lv: a[0], code: a[1], pq: a[0] === 0 ? 1 : bqNum_(a[3])}); }); return o; }
 function bqProp_(R, o, mat, need){
-  const M = String(mat).toUpperCase().trim(), ch = [], pq = o.pq || 1, U = String(o.code).toUpperCase().trim(),
-    pqAll = o.lv ? R.rows.reduce((t, a)=> t + (a[0] > 0 && !a[5] && String(a[1]).toUpperCase().trim() === U ? bqNum_(a[3]) : 0), 0) || pq : 1, d = need / pqAll, frac = n=> Math.abs(n - Math.round(n)) > 1e-9;
-  for(let j = o.j + 1; j < R.rows.length && R.rows[j][0] > o.lv; j++){ const a = R.rows[j]; if(a[0] === o.lv + 1 && !a[5] && String(a[1]).toUpperCase().trim() === M) ch.push(a); }
+  const M = bqU_(mat), ch = [], pq = o.pq || 1, U = bqU_(o.code),
+    pqAll = o.lv ? R.rows.reduce((t, a)=> t + (a[0] > 0 && !a[5] && bqU_(a[1]) === U ? bqNum_(a[3]) : 0), 0) || pq : 1, d = need / pqAll, frac = n=> Math.abs(n - Math.round(n)) > 1e-9;
+  for(let j = o.j + 1; j < R.rows.length && R.rows[j][0] > o.lv; j++){ const a = R.rows[j]; if(a[0] === o.lv + 1 && !a[5] && bqU_(a[1]) === M) ch.push(a); }
   if(ch.length){ const cur = bqNum_(ch[0][3]) / pq, nw = cur + d;
-    if(nw < 1e-9) return {t: 'del', cur, left: nw < -1e-9 ? -nw * pq : 0, dup: ch.length, uom: ch[0][4]};
-    return {t: 'chg', cur, nw, frac: frac(nw), dup: ch.length, uom: ch[0][4]}; }
-  return d > 0 ? {t: 'add', nw: d, frac: frac(d)} : {t: 'no'};
+    if(nw < 1e-9) return {pqAll, t: 'del', cur, left: nw < -1e-9 ? -nw * pq : 0, dup: ch.length, uom: ch[0][4]};
+    return {pqAll, t: 'chg', cur, nw, frac: frac(nw), dup: ch.length, uom: ch[0][4]}; }
+  return {pqAll, t: 'add', nw: d, frac: frac(d)};
 }
 function bqPropTxt_(o, p, mat, uom){ if(p.t === 'keep') return '유지 — 바꾸지 않음(SAP 그대로 ' + bqFmt_(p.total) + (uom || '') + ')'; const u = p.uom || uom || '', M = String(mat).toUpperCase(), P = BQ_KN_[o.k] + ' ' + o.code;
   const t = p.t === 'add' ? P + ' 밑에 ' + M + ' ' + bqFmt_(p.nw) + u + ' 추가'
     : p.t === 'chg' ? P + ' 밑 ' + M + ' 수량 ' + bqFmt_(p.cur) + ' → ' + bqFmt_(p.nw) + u
-    : p.t === 'del' ? P + ' 밑 ' + M + ' 삭제(지금 ' + bqFmt_(p.cur) + u + ')' + (p.left ? ' · 그래도 ' + bqFmt_(p.left) + u + ' 더 많음' : '')
-    : P + ' 밑에 ' + M + '이(가) 없어 줄일 수 없음';
+   
+    : P + ' 밑 ' + M + ' 삭제(지금 ' + bqFmt_(p.cur) + u + ')' + (p.left ? ' · 그래도 ' + bqFmt_(p.left) + u + ' 더 많음' : '');
   return t + (p.frac ? ' ⚠ 위치 수량 ' + bqFmt_(o.pq) + '(으)로 나누어떨어지지 않음' : '') + (p.dup > 1 ? ' ⚠ 같은 자재 ' + p.dup + '줄(첫 줄 기준)' : ''); }
-// 이 줄의 제안: null(제안 없음) 또는 {opts, pick(고른 위치 또는 하나뿐인 위치), list:[{o,p,txt}]}
+// 이 줄의 제안: null(제안 없음) 또는 {pick(고른 위치 또는 하나뿐인 위치), list:[{o,p,txt}]}
 function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9) return null;
   const need = -x.df, mk = o=>{ const p = bqProp_(x.R, o, r.mat, need); return {o, p, txt: bqPropTxt_(o, p, r.mat, x.C.uom)}; };
   let list = bqOpts_(x.R).map(mk);
   if(need < 0){ // 줄여야 함 → 자재가 바로 밑에 실제로 있는 위치만 후보로(완제품·PST·PKG·ACU가 아니면 "실제 위치")
-    const M = String(r.mat).toUpperCase().trim(), seen = new Set(list.map(y=> String(y.o.code).toUpperCase().trim())), st = [];
-    x.R.rows.forEach((a, j)=>{ st[a[0]] = j; st.length = a[0] + 1; if(a[0] < 1 || a[5] || String(a[1]).toUpperCase().trim() !== M) return;
-      const pj = st[a[0] - 1], pa = pj != null && x.R.rows[pj]; if(!pa) return; const pc = String(pa[1]).toUpperCase().trim(); if(seen.has(pc)) return; seen.add(pc);
+    const M = bqU_(r.mat), seen = new Set(list.map(y=> bqU_(y.o.code))), st = [];
+    x.R.rows.forEach((a, j)=>{ st[a[0]] = j; st.length = a[0] + 1; if(a[0] < 1 || a[5] || bqU_(a[1]) !== M) return;
+      const pj = st[a[0] - 1], pa = pj != null && x.R.rows[pj]; if(!pa) return; const pc = bqU_(pa[1]); if(seen.has(pc)) return; seen.add(pc);
       list.push(mk({k: 'REAL', j: pj, lv: pa[0], code: pa[1], pq: pa[0] === 0 ? 1 : bqNum_(pa[3])})); });
-    const real = list.filter(y=> y.p.t !== 'no'); if(real.length) list = real;
+    list = list.filter(y=> y.p.t !== 'add');
     const ko = {k: 'KEEP', j: -1, lv: 0, code: '__KEEP__', pq: 1}, kp = {t: 'keep', total: x.C.total}; list.push({o: ko, p: kp, txt: bqPropTxt_(ko, kp, r.mat, x.C.uom)}); }
-  { const U_ = v=> String(v || '').toUpperCase().trim(), M = U_(r.mat), me = U_(r.bom) + '|' + M;   // 다른 줄에서 정한 같은 위치 변경을 그대로 씀
-    list = list.map(y=>{ const S = (BQ_.shared || {})[M + '|' + U_(y.o.code)]; if(!S || S.from === me || y.o.k === 'KEEP') return y;
-      const C = U_(y.o.code), pa = y.o.lv ? x.R.rows.reduce((t, a)=> t + (a[0] > 0 && !a[5] && U_(a[1]) === C ? bqNum_(a[3]) : 0), 0) || y.o.pq || 1 : 1;
+  { const M = bqU_(r.mat), me = bqU_(r.bom) + '|' + M;   // 다른 줄에서 정한 같은 위치 변경을 그대로 씀
+    list = list.map(y=>{ const S = BQ_.shared[M + '|' + bqU_(y.o.code)]; if(!S || S.from === me || y.o.k === 'KEEP') return y;
+      const pa = y.p.pqAll || 1;
       const p = {t: S.t, cur: S.cur, nw: S.nw, uom: y.p.uom, shared: S.from}, rest = x.df + ((S.t === 'del' ? 0 : S.nw || 0) - (S.cur || 0)) * pa;
       return {o: y.o, p, txt: bqPropTxt_(y.o, p, r.mat, x.C.uom) + ' · ' + S.from.split('|')[0] + '에서 정한 값으로 같이 · 이 BOM 남는 차이 ' + (Math.abs(rest) < 1e-9 ? '0 ✓' : (rest > 0 ? '+' : '') + bqFmt_(rest))}; }); }
   const nk = list.filter(y=> y.o.k !== 'KEEP'), pick = list.find(y=> y.o.code === r.to) || (nk.length === 1 ? nk[0] : null);
@@ -4826,20 +4825,19 @@ function bqFix_(r, x){ if(x.k !== 'ok' || x.df == null || Math.abs(x.df) < 1e-9)
 function bqFixRows_(){ const L = []; BQ_.rows.forEach((r, i)=>{ const f = bqFix_(r, bqRowRes_(r)); if(f) L.push({i, r, f}); }); return L; }
 function bqBulkBar_(){ const L = bqFixRows_(); if(!L.length) return ''; const un = L.filter(y=> !y.f.pick);
   const ks = ['FERT', 'PST', 'PKG', 'ACU'].map(k=> [k, un.filter(y=> y.f.list.some(z=> z.o.k === k)).length]).filter(a=> a[1]);
-  return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'no' && y.f.pick.p.t !== 'keep').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
+  return '<div class="bq-bulk"><button type="button" class="btn" id="bqToMacro" title="위치를 고른 제안을 SAP BOM 매크로 화면으로 넘김(SAP는 거기서 실행해야 바뀜)">↗ SAP BOM 매크로로 보내기 (' + L.filter(y=> y.f.pick && y.f.pick.p.t !== 'keep').length + '줄)</button><button type="button" class="btn" id="bqCardGo">🃏 카드로 검토 (' + L.length + '건)</button><span class="bq-bulk-t">위치 안 고른 줄 <b>' + un.length + '</b>개' + (ks.length ? ' · 일괄:' : '') + '</span>'
     + ks.map(a=> '<button type="button" class="mbc-copy" data-bulk="' + a[0] + '">모두 ' + BQ_KN_[a[0]] + '에 적용 (' + a[1] + ')</button>').join('') + (BQ_.note ? '<span class="bq-bulk-t" style="color:#1baf7a;font-weight:700">✓ ' + escapeHtml(BQ_.note) + '</span>' : '') + '</div>'; }
 function bqToMacro_(){
-  const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(), skip = []; let un = 0, cant = 0, keep = 0; const pl = new Set();
-  L.forEach(y=>{ if(!y.f.pick){ un++; return; } const p = y.f.pick.p, o = y.f.pick.o, x = bqRowRes_(y.r), c = String(y.r.mat).toUpperCase().trim(), u = (p.uom || x.C.uom || 'EA').toUpperCase();
-    if(p.t === 'keep'){ keep++; return; } if(p.t === 'no'){ cant++; return; } pl.add(x.R.plant || '');
+  const L = bqFixRows_(), q3 = n=> String(Math.round(n * 1000) / 1000), by = new Map(); let un = 0, keep = 0; const pl = new Set();
+  L.forEach(y=>{ if(!y.f.pick){ un++; return; } const p = y.f.pick.p, o = y.f.pick.o, x = bqRowRes_(y.r), c = bqU_(y.r.mat), u = (p.uom || x.C.uom || 'EA').toUpperCase();
+    if(p.t === 'keep'){ keep++; return; } pl.add(x.R.plant || '');
     const row = p.t === 'add' ? {p: o.code, c, q: q3(p.nw), u, a: 'add'} : p.t === 'chg' ? {p: o.code, c, q: q3(p.cur) + '→' + q3(p.nw), u, a: 'qty'} : {p: o.code, c, q: q3(p.cur), u, a: 'del'};
     const k = row.p + '|' + c, s0 = JSON.stringify(row), e = by.get(k);
     if(!e) by.set(k, {row, s0, who: [y.r.bom]}); else if(e.s0 === s0) e.who.push(y.r.bom); else { e.bad = true; e.who.push(y.r.bom); } });
   const rows = [], bad = []; by.forEach(e=> e.bad ? bad.push(e) : rows.push(e.row));
-  if(!rows.length){ alert('보낼 제안이 없어요. 변경 제안의 적용 위치를 먼저 골라 주세요.' + (cant ? '\n(줄일 수 없음 ' + cant + '줄은 보내지 않아요)' : '')); return; }
+  if(!rows.length){ alert('보낼 제안이 없어요. 변경 제안의 적용 위치를 먼저 골라 주세요.'); return; }
   const P = [...pl].filter(Boolean), warn = [];
   if(un) warn.push('위치 안 고른 ' + un + '줄은 빼요');
-  if(cant) warn.push('"줄일 수 없음" ' + cant + '줄은 빼요');
   if(keep) warn.push('유지로 고른 ' + keep + '줄은 보내지 않아요');
   if(bad.length) warn.push('같은 위치·자재에 제안이 서로 달라 뺀 ' + bad.length + '건: ' + bad.slice(0, 5).map(e=> e.row.p + '/' + e.row.c + '(' + e.who.join(', ') + ')').join(' · ') + (bad.length > 5 ? ' …' : ''));
   if(P.length > 1) warn.push('플랜트가 섞여 있어요(' + P.join(', ') + ') — ' + P[0] + '로 보내요');
@@ -4848,13 +4846,13 @@ function bqToMacro_(){
   window.postMessage({source: 'ppe-sapbomtool', type: 'toMacro', payload: {mode: 'CS02', werks: P[0] || 'P100', rows}}, '*');
 }
 // 위치 고르기: 기준으로 정하고, 같은 자재·같은 위치가 든 다른 줄(아직 안 고른 줄)도 자동 선택. 자동 선택한 줄 수를 돌려줌
-function bqPickTo_(i, X){ const U_ = v=> String(v || '').toUpperCase().trim(), r = BQ_.rows[i], M = U_(r.mat), me = U_(r.bom) + '|' + M; BQ_.shared = BQ_.shared || {};
+function bqPickTo_(i, X){ const r = BQ_.rows[i], M = bqU_(r.mat), me = bqU_(r.bom) + '|' + M;
   Object.keys(BQ_.shared).forEach(k=>{ if(BQ_.shared[k].from !== me) return; delete BQ_.shared[k]; BQ_.rows.forEach(q=>{ if(q.via === k){ q.to = ''; q.via = ''; } }); });
   r.to = X; r.via = '';
   const f = bqFix_(r, bqRowRes_(r)), y = f && f.list.find(z=> z.o.code === X);
-  if(!y || y.o.k === 'KEEP' || y.p.t === 'no' || y.p.shared) return 0;
-  const k = M + '|' + U_(X); BQ_.shared[k] = {t: y.p.t, cur: y.p.cur, nw: y.p.nw, from: me}; let n = 0;
-  BQ_.rows.forEach(q=>{ if(q === r || q.to || U_(q.mat) !== M) return; const g = bqFix_(q, bqRowRes_(q)); if(g && g.list.some(z=> U_(z.o.code) === U_(X))){ q.to = X; q.via = k; n++; } });
+  if(!y || y.o.k === 'KEEP' || y.p.shared) return 0;
+  const k = M + '|' + bqU_(X); BQ_.shared[k] = {t: y.p.t, cur: y.p.cur, nw: y.p.nw, from: me}; let n = 0;
+  BQ_.rows.forEach(q=>{ if(q === r || q.to || bqU_(q.mat) !== M) return; const g = bqFix_(q, bqRowRes_(q)); if(g && g.list.some(z=> bqU_(z.o.code) === bqU_(X))){ q.to = X; q.via = k; n++; } });
   return n; }
 function bqCardHtml_(){ const L = bqFixRows_(), n = L.length; if(BQ_.card > n) BQ_.card = n; let m;
   if(BQ_.card >= n){ const un = L.filter(y=> !y.f.pick).length;
@@ -4873,7 +4871,7 @@ document.addEventListener('keydown', e=>{ if(BQ_.card == null || currentView !==
 const bqFmt_ = n=> (Math.round(n * 1000) / 1000).toLocaleString('ko-KR', {maximumFractionDigits: 3});
 BQ_.from = Math.max(1, +localStorage.getItem('ppe_bomqty_from_v1') || 1);
 const bqFrom_ = ()=> Math.min(BQ_.from || 1, Math.max(1, BQ_.rows.length));
-const bqBoms_ = all=> [...new Set(BQ_.rows.slice(all ? 0 : bqFrom_() - 1).map(r=> String(r.bom || '').trim().toUpperCase()).filter(Boolean))];
+const bqBoms_ = ()=> [...new Set(BQ_.rows.slice(bqFrom_() - 1).map(r=> String(r.bom || '').trim().toUpperCase()).filter(Boolean))];
 // 한 줄의 결과: 조회 전 · 조회 실패 · 자재 없음 · 계산
 function bqRowRes_(r){
   const B = String(r.bom || '').trim().toUpperCase(), R = BQ_.res[B]; if(!B) return {k: 'empty'};
@@ -4951,7 +4949,7 @@ function bqCell_(k, r, i, x){
   const inp = (kk, ph, c)=> '<input class="bq-c ' + (c || '') + '" data-r="' + i + '" data-k="' + kk + '" value="' + esc(r[kk] || '') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">';
   const sc = ok ? (!x.C.hits.length ? '#e34948' : x.df == null ? 'var(--muted-2)' : Math.abs(x.df) < 1e-9 ? '#1baf7a' : '#e34948') : x.k === 'err' ? '#e34948' : x.k === 'chk' ? '#f0a020' : 'var(--muted-2)';
   switch(k){
-    case 'no': return '<td class="bq-no' + (i + 1 === bqFrom_() && bqFrom_() > 1 ? ' from' : '') + '" data-from="' + (i + 1) + '" title="여기부터 조회"><label class="bq-fr"><input type="radio" name="bqFromR"' + (i + 1 === bqFrom_() ? ' checked' : '') + '>' + (i + 1) + '</label></td>';
+    case 'no': return '<td class="bq-no" data-from="' + (i + 1) + '" title="여기부터 조회"><label class="bq-fr"><input type="radio" name="bqFromR"' + (i + 1 === bqFrom_() ? ' checked' : '') + '>' + (i + 1) + '</label></td>';
     case 'bom': return '<td class="bq-in">' + inp('bom', i ? '' : 'GW1-40A4D-TL1', 'mono') + '</td>';
     case 'mat': return '<td class="bq-in">' + inp('mat', i ? '' : 'FH0076', 'mono') + '</td>';
     case 'goal': return '<td class="bq-in">' + inp('goal', i ? '' : '12', 'num') + '</td>';
@@ -4970,9 +4968,9 @@ function bqCell_(k, r, i, x){
 }
 function bqDraw_(){
   const el = document.getElementById('view-bomqty'); if(!el) return; el.dataset.drawn = '1';
-  const esc = escapeHtml, R = BQ_.run, nB = bqBoms_().length, F0 = bqFrom_(), busy = R && !R.needPick, O = BQ_LAY_.order;
+  const esc = escapeHtml, R = BQ_.run, nB = bqBoms_().length, busy = R && !R.needPick, O = BQ_LAY_.order;
   BQ_K3_.splice(0, 3, ...O.filter(k=> k === 'bom' || k === 'mat' || k === 'goal'));   // 붙여넣기·선택·방향키는 화면 순서대로
-  let html = '<div class="mbc-bar"><button type="button" class="btn" id="bqRun"' + (busy ? ' disabled' : '') + '>' + (busy ? '조회 중…' : '▶ SAP에서 조회 (BOM ' + nB + '개)') + '</button><label class="bq-from" title="이 줄부터 끝까지 조회 · 표의 # 번호를 눌러도 됨">시작 줄 <input type="number" id="bqFrom" min="1" max="' + Math.max(1, BQ_.rows.length) + '" value="' + F0 + '"' + (busy ? ' disabled' : '') + '></label>' + (F0 > 1 ? '<button type="button" class="mbc-copy" id="bqFrom1">처음부터</button>' : '')
+  let html = '<div class="mbc-bar"><button type="button" class="btn" id="bqRun"' + (busy ? ' disabled' : '') + '>' + (busy ? '조회 중…' : '▶ SAP에서 조회 (BOM ' + nB + '개)') + '</button>'
     + '' + (busy ? '<button type="button" class="mbc-copy bq-stop" id="bqStop"' + (R.stopping ? ' disabled' : '') + '>' + (R.stopping ? '중단 요청함 — 지금 BOM까지 읽고 멈춰요' : '■ 조회 중단') + '</button>' : '') + '<button type="button" class="mbc-copy" id="bqAdd">+ 줄 추가</button><button type="button" class="mbc-copy" id="bqCopy">결과 복사(엑셀)</button><button type="button" class="mbc-copy" id="bqClear">표 비우기</button><button type="button" class="mbc-copy" id="bqColReset" title="열 너비·순서를 처음대로">열 초기화</button>'
     + '<span class="mbc-right">ZPPR0160 정전개 · BOM 하나씩 차례로 · 플랜트 SAP 기본값 · 삭제 자재 제외 · 조회만(SAP 저장 없음)</span></div>';
   if(R && R.needPick) html += '<div class="mbc-banner info">📂 <div><b>결과 파일을 한 번만 골라 주세요.</b> 다운로드 폴더의 <b>SAP매크로_결과.txt</b>예요. <button type="button" class="mbc-copy" id="bqPick" style="margin-left:8px">📂 결과 파일 고르기</button></div></div>';
@@ -5007,7 +5005,6 @@ function bqDraw_(){
   el.querySelectorAll('[data-bulk]').forEach(b=> b.onclick = ()=>{ const k = b.dataset.bulk; bqFixRows_().forEach(y=>{ if(y.f.pick) return; const z = y.f.list.find(z=> z.o.k === k); if(z) y.r.to = z.o.code; }); bqSave_(); bqDraw_(); });
   q('bqRun').onclick = ()=> bqRun_();
   const setFrom = n=>{ BQ_.from = Math.max(1, Math.min(+n || 1, BQ_.rows.length)); try{ localStorage.setItem('ppe_bomqty_from_v1', BQ_.from); }catch(e){} bqDraw_(); };
-  if(q('bqFrom')) q('bqFrom').onchange = e=> setFrom(e.target.value); if(q('bqFrom1')) q('bqFrom1').onclick = ()=> setFrom(1);
   if(!busy) el.querySelectorAll('td[data-from]').forEach(td=> td.onclick = ()=> setFrom(td.dataset.from));
   el.querySelectorAll('.bq-resume').forEach(b=> b.onclick = ()=>{ clearInterval(BQ_.t); BQ_.run = null; bqRun_(true); });
   if(q('bqJobX')) q('bqJobX').onclick = ()=>{ BQ_.job = null; bqSave_(); bqDraw_(); }; if(q('bqPick')) q('bqPick').onclick = bqPick_;
