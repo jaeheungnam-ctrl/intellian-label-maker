@@ -1573,7 +1573,6 @@ const BOARD_DEFAULT_API='https://script.google.com/macros/s/AKfycbwxBnE9j7VfeX-v
 
 // ================= Firebase (업무 보드의 로그인·저장·실시간 동기화) =================
 // 업무 보드 요청(boardXxx)만 Firebase로 보내고, 나머지 도구(MES·BOM 이력·라벨·선적용)는 지금처럼 Apps Script를 쓴다.
-// 켜는 조건: FB_DEFAULT_ON이거나 주소에 ?fb=1 (관리자 시험용). ?fb=0이면 강제로 끔(되돌리기용).
 // 개발 테스트(localhost 전용): ?fbdev=실행ID&as=이메일 → 실제 Firebase의 devtest/실행ID 아래 가짜 데이터로, 로그인 없이 동작.
 // Firebase 라이브러리를 불러오지 못하면(회사 망 차단 등) 자동으로 예전 방식(Apps Script)으로 동작한다.
 const FB_CONFIG = {
@@ -1585,7 +1584,6 @@ const FB_CONFIG = {
   messagingSenderId: '66318181444',
   appId: '1:66318181444:web:9864f750455377f4c48811',
 };
-const FB_DEFAULT_ON = true; // 2026-09-30 전환 — 문제 시 false로 되돌리면 전원 구글 시트 방식(전환 기간엔 시트에도 함께 저장 중)
 const FB_SDK_VER = '10.12.2';
 const FB_ALLOWED_DOMAIN = 'intelliantech.com';
 const FB_SUPERADMINS = ['jaeheung.nam@intelliantech.com']; // 데이터 이전 등 관리 작업을 할 수 있는 계정(보안 규칙과 같게 유지)
@@ -1593,20 +1591,18 @@ const FB_BOARD_ACTIONS = new Set(['boardPing','boardRevision','boardPresence','b
 const FB = (()=>{
   const q = new URLSearchParams(location.search);
   const devRun = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get('fbdev')) || '';
-  const wanted = q.get('fb')==='1' ? true : q.get('fb')==='0' ? false : (devRun ? true : FB_DEFAULT_ON);
   // 조회용 링크: 주소 끝 #view=열쇠.만료시각(ms) — #뒤는 서버·다른 사이트로 전달되지 않음. 한 번 들어오면 이 PC에 기억(주소창에서는 지움)
   let viewRaw = ((location.hash.match(/(?:^#|&)view=([A-Za-z0-9_-]{20,}\.\d{10,})/)||[])[1]) || '';
   if(!viewRaw){ try{ viewRaw = localStorage.getItem('ppe_view_key') || ''; }catch(e){} }
   const hp = new URLSearchParams(location.hash.replace(/^#/, '')); // 링크를 만든 사람이 고른 첫 화면(없으면 대시보드 — 예전 링크와 같음)
   const viewPage = (hp.get('page') || '').replace(/[^a-z_]/gi, ''), viewEs = hp.get('es') || '';
-  return { viewPage, viewEs, wanted, on:false, dev:!!devRun, base: devRun ? 'devtest/'+devRun : 'boards/main', devEmail:(q.get('as')||'').toLowerCase(),
+  return { viewPage, viewEs, on:false, dev:!!devRun, base: devRun ? 'devtest/'+devRun : 'boards/main', devEmail:(q.get('as')||'').toLowerCase(),
     devViewer: !!devRun && q.get('view')==='1', viewRaw, viewer:false, viewerExpires:0, viewerError:null,
-    mirrorSheets: FB_DEFAULT_ON && !devRun, db:null, rtdb:null, user:null, mirror:null, rev:0, presence:[],
+    mirrorSheets: !devRun /* 시트 사본(백업용) — 매일 3시 Apps Script 백업과 함께 유지 */, db:null, rtdb:null, user:null, mirror:null, rev:0, presence:[],
     config:{users:[], models:[], checklists:{}, printers:[]}, tasksSynced:false, configSynced:0, fsOnline:false, listenErr:null, attached:false, unsub:[] };
 })();
 function fbLoadScript_(src){ return new Promise((res, rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(Error('load '+src)); document.head.appendChild(s); }); }
 async function fbInit_(){
-  if(!FB.wanted) return;
   try{
     const base = `https://www.gstatic.com/firebasejs/${FB_SDK_VER}/`;
     await fbLoadScript_(base+'firebase-app-compat.js');
@@ -1886,37 +1882,6 @@ function fbSetPresence_(p){
 function fbMirrorToSheets_(action, body){
   if(!FB.mirrorSheets || !boardSync.token) return;
   appsScriptRequest_(action, body).catch(e=>console.warn('[시트 사본 저장 실패]', action, e.message));
-}
-// 관리자: 구글 시트(Apps Script)의 데이터를 Firebase로 복사. 여러 번 눌러도 결과는 같다(시트 기준으로 맞춤).
-async function fbMigrateFromSheets_(report){
-  report('구글 시트에서 읽는 중…');
-  const [t, c, a] = await Promise.all([appsScriptRequest_('boardGetTasks'), appsScriptRequest_('boardGetConfig'), appsScriptRequest_('boardGetActivity')]);
-  const ops = [];
-  const sheetIds = new Set();
-  (t.tasks||[]).forEach((task,i)=>{
-    const x = JSON.parse(JSON.stringify(task)), id = String(x.id), by = x._updatedBy || 'migration';
-    sheetIds.add(id); delete x.id; delete x._updatedAt; delete x._updatedBy;
-    ops.push(['set', fbCol_('tasks').doc(id), {...x, _rev:fbNewRev_(), updatedAt:fbTs_(), updatedBy:String(by), deleted:false, seq:i}]);
-  });
-  await fbWaitReady_(60000).catch(()=>{});
-  Object.keys((FB.mirror && FB.mirror.tasks) || {}).forEach(id=>{ if(!sheetIds.has(id)) ops.push(['set', fbCol_('tasks').doc(id), {deleted:true, _rev:fbNewRev_(), updatedAt:fbTs_(), updatedBy:'migration'}, {merge:true}]); });
-  (c.users||[]).forEach((u,i)=>{
-    ops.push(['set', fbCol_('users').doc(String(u.id)), {...JSON.parse(JSON.stringify(u)), order:i}]);
-    if(u.googleEmail) ops.push(['set', fbCol_('links').doc(u.googleEmail.toLowerCase()), {userId:String(u.id)}]);
-  });
-  ops.push(['set', fbCol_('config').doc('models'), {list:c.models||[]}]);
-  ops.push(['set', fbCol_('config').doc('checklists'), {map:c.checklists||{}}]);
-  (a.activity||[]).slice(0,500).forEach(e=>{
-    const x = JSON.parse(JSON.stringify(e)), id = String(x.id || ('a'+x.ts)); x.id = id;
-    ops.push(['set', fbCol_('activity').doc(id), {...x, createdAt:firebase.firestore.Timestamp.fromMillis(Number(x.ts)||Date.now())}]);
-  });
-  for(let i=0; i<ops.length; i+=400){
-    const batch = FB.db.batch();
-    ops.slice(i, i+400).forEach(([op, ref, data, opt])=>batch.set(ref, data, opt||{}));
-    await batch.commit();
-    report(`Firebase에 쓰는 중… ${Math.min(i+400, ops.length)}/${ops.length}`);
-  }
-  return {tasks:(t.tasks||[]).length, users:(c.users||[]).length, activity:Math.min(500,(a.activity||[]).length)};
 }
 function fbIsSuperAdmin_(){ return FB.dev || FB_SUPERADMINS.includes(loginEmail_()); }
 
@@ -2922,35 +2887,10 @@ function renderSyncSettings(){
     <div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="boardApiToken" type="password" autocomplete="off" style="flex:1;padding:9px" value="${escapeHtml(boardSync.token)}" placeholder="토큰을 설정하지 않았다면 비워두세요"><button type="button" class="btn btn-ghost" id="boardTokenReveal">보기</button></div>
     <button class="btn" id="boardConnect">주소·토큰 저장 및 연결 확인</button>
     <p class="dash-note">서버 주소를 바꾸거나 토큰을 교체할 때만 사용합니다. 일반 사용자는 오른쪽 위 [회사 계정으로 로그인]으로 연결됩니다.</p></details>`:''}
-    ${(FB.on && fbIsSuperAdmin_())?`<div style="margin-top:16px;padding:12px;border:1px dashed var(--border);border-radius:10px">
-      <b>데이터 이전 (관리자)</b>
-      <p class="dash-note" style="margin:6px 0 10px">구글 시트의 업무·팀원·설정·최근 활동 로그 500건을 Firebase로 복사합니다. 여러 번 눌러도 결과는 같습니다(시트 기준으로 맞춤 — Firebase에서 따로 고친 내용은 시트 내용으로 덮입니다).</p>
-      <button class="btn" id="fbMigrateBtn">구글 시트 → Firebase 복사</button> <span id="fbMigrateMsg" class="dash-note"></span></div>`:''}
     <div id="boardConnectResult" style="margin-top:10px"></div></div>`;
   boardSyncStatus();
   const againBtn=document.getElementById('boardLoginAgain');
   if(againBtn) againBtn.onclick = FB.on ? (()=>FB.user ? fbSignOut_() : fbSignIn_()) : goToLoginPortal_;
-  const migBtn=document.getElementById('fbMigrateBtn');
-  // 브라우저 확인 창(confirm)은 "대화상자 차단"이 켜져 있으면 보이지 않고 곧바로 취소돼 버튼이 먹통처럼 보인다 —
-  // 화면 안에서 한 번 더 누르게 해서 확인한다.
-  if(migBtn) migBtn.onclick=async()=>{
-    const msg=document.getElementById('fbMigrateMsg');
-    if(!migBtn.dataset.armed){
-      migBtn.dataset.armed='1'; migBtn.textContent='한 번 더 누르면 복사 시작';
-      msg.textContent='Firebase 쪽 내용은 시트 기준으로 맞춰집니다.';
-      setTimeout(()=>{ if(migBtn.dataset.armed && !migBtn.disabled){ delete migBtn.dataset.armed; migBtn.textContent='구글 시트 → Firebase 복사'; msg.textContent=''; } }, 6000);
-      return;
-    }
-    delete migBtn.dataset.armed; migBtn.textContent='구글 시트 → Firebase 복사';
-    // 복사 중에 팀원 데이터가 들어오면 화면이 다시 그려지므로, 진행 상황은 따로 들고 있다가 다시 그린 화면에도 보여 준다.
-    const say = t=>{ FB.migrateMsg = t; const m=document.getElementById('fbMigrateMsg'); if(m) m.textContent=t; const b=document.getElementById('fbMigrateBtn'); if(b) b.disabled=!!FB.migrating; };
-    FB.migrating = true; say('시작합니다…');
-    try{
-      const r = await fbMigrateFromSheets_(say);
-      FB.migrating = false; say(`완료 — 업무 ${r.tasks}건, 팀원 ${r.users}명, 활동 로그 ${r.activity}건을 복사했습니다.`);
-    }catch(e){ FB.migrating = false; say('실패: '+(e.message||e)); }
-  };
-  if(migBtn && FB.migrateMsg){ document.getElementById('fbMigrateMsg').textContent = FB.migrateMsg; migBtn.disabled = !!FB.migrating; }
   const revealBtn=document.getElementById('boardTokenReveal');
   if(revealBtn) revealBtn.onclick=()=>{ const i=document.getElementById('boardApiToken'); const show=i.type==='password'; i.type=show?'text':'password'; revealBtn.textContent=show?'가리기':'보기'; };
   const connectBtn=document.getElementById('boardConnect');
