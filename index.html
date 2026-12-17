@@ -965,7 +965,7 @@ body:has(#mbcFull) .mbc-live:not(.mbc-full-in){display:none;}
 .mbc-chips{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px;} .mbc-chip{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:color-mix(in srgb, var(--ink) 6%, transparent);} .mbc-chip i{width:7px; height:7px; border-radius:50%; background:#e34948;}
 .mbc-tbl{width:100%; border-collapse:collapse; font-size:12.5px;} .mbc-tbl th{text-align:left; font-weight:600; color:var(--muted); font-size:11.5px; padding:9px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td{padding:10px 12px; border-bottom:1px solid var(--border-soft);} .mbc-tbl td.mono{font-family:Consolas,monospace;}
 .bq-card{padding:12px 14px;} .bq-stop{border-color:#e34948; color:#e34948;} .bq-hint{font-size:11.5px; color:var(--muted); margin:0 0 8px;}
-.bl-bar input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);} .bl-bar .search{max-width:150px;} .ec-t{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:13px;} .ec-t th{background:var(--border-soft);color:var(--muted);font-weight:600;text-align:left;padding:7px 10px;} .ec-t td{border-top:1px solid var(--border-soft);padding:0;} .ec-t td.no{width:36px;text-align:center;color:var(--muted);} .ec-t td input{width:100%;border:0;background:transparent;font:inherit;padding:8px 10px;color:var(--ink);outline:none;} .ec-t td input:focus{background:var(--accent-tint);} .ec-t td.st{padding:6px 10px;font-weight:600;min-width:220px;} .ec-t td.x{width:32px;text-align:center;} .ec-t td.x button{border:0;background:transparent;color:var(--muted);cursor:pointer;} .ec-t tr.err td.st{color:#c62828;} .ec-ok{color:var(--s-done,#2e7d32);} .ec-warn{color:#b26a00;} .ec-bad{color:#c62828;} .ec-run{color:var(--muted);} .ec-hint{color:var(--muted);font-size:12.5px;margin:0 0 10px;} .bl-seg{display:inline-flex;gap:4px;} .bl-tw{overflow:auto;max-height:calc(100vh - 300px);background:var(--surface);border:1px solid var(--border);border-radius:12px;} .bl-flat th,.bl-flat td{padding:6px 10px;white-space:nowrap;} .bl-flat thead th{position:sticky;top:0;background:var(--surface);z-index:1;} .bl-flat tr.bl-f th{top:31px;padding-top:2px;} .bl-flat .bl-f .search{width:100%;min-width:60px;max-width:none;padding:4px 6px;font-size:12px;} .bl-sort{cursor:pointer;user-select:none;} .bl-mb{padding:0 6px;font-size:12px;margin-left:4px;} .bl-none{text-align:center;color:var(--muted);padding:20px;} .bl-err{background:var(--accent-tint);color:var(--ink);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:600;} .bl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;} .bl-tile{background:var(--surface);border:1px solid var(--border-soft);border-radius:12px;padding:10px 14px;} .bl-tile span{display:block;color:var(--muted);font-size:12.5px;} .bl-tile b{font-size:20px;} .bl-run{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;} .bl-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;} .bl-hd span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;} .bl-hd em{font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;background:var(--border-soft);} .bl-hd i{font-style:normal;margin-left:10px;color:var(--muted);} .bl-a.ADD{color:var(--s-done,#2e7d32);} .bl-a.DEL{color:#c62828;} .bl-a.QTY{color:#b26a00;} .bl-a.CHG{color:#6a3fb5;} .bl-t{width:100%;border-collapse:collapse;font-size:13px;} .bl-t th,.bl-t td{text-align:left;padding:6px 14px;border-top:1px solid var(--border-soft);} .bl-t th{color:var(--muted);font-weight:600;} .bl-w{color:#b26a00;} .bl-memo{padding:8px 14px 12px;border-top:1px solid var(--border-soft);font-size:13px;} .bl-memo small{color:var(--muted);} .bl-mi{display:flex;gap:8px;margin-top:6px;} .bl-mi .search{flex:1;max-width:none;}
+.bl-bar input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);} .bl-bar .search{max-width:150px;} .ec-t{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:13px;} .ec-t th{background:var(--border-soft);color:var(--muted);font-weight:600;text-align:left;padding:7px 10px;} .ec-t td{border-top:1px solid var(--border-soft);padding:0;} .ec-t td.no{width:36px;text-align:center;color:var(--muted);} .ec-t td input{width:100%;border:0;background:transparent;font:inherit;padding:8px 10px;color:var(--ink);outline:none;} .ec-t td input{cursor:cell;user-select:none;} .ec-t td input:not([readonly]){cursor:text;background:var(--accent-tint);user-select:text;} .ec-t td input.ec-sel{background:rgba(64,120,255,.13);box-shadow:inset 0 0 0 1px rgba(64,120,255,.55);} .ec-t td.st{padding:6px 10px;font-weight:600;min-width:220px;} .ec-t td.x{width:32px;text-align:center;} .ec-t td.x button{border:0;background:transparent;color:var(--muted);cursor:pointer;} .ec-t tr.err td.st{color:#c62828;} .ec-ok{color:var(--s-done,#2e7d32);} .ec-warn{color:#b26a00;} .ec-bad{color:#c62828;} .ec-run{color:var(--muted);} .ec-hint{color:var(--muted);font-size:12.5px;margin:0 0 10px;} .bl-seg{display:inline-flex;gap:4px;} .bl-tw{overflow:auto;max-height:calc(100vh - 300px);background:var(--surface);border:1px solid var(--border);border-radius:12px;} .bl-flat th,.bl-flat td{padding:6px 10px;white-space:nowrap;} .bl-flat thead th{position:sticky;top:0;background:var(--surface);z-index:1;} .bl-flat tr.bl-f th{top:31px;padding-top:2px;} .bl-flat .bl-f .search{width:100%;min-width:60px;max-width:none;padding:4px 6px;font-size:12px;} .bl-sort{cursor:pointer;user-select:none;} .bl-mb{padding:0 6px;font-size:12px;margin-left:4px;} .bl-none{text-align:center;color:var(--muted);padding:20px;} .bl-err{background:var(--accent-tint);color:var(--ink);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:600;} .bl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;} .bl-tile{background:var(--surface);border:1px solid var(--border-soft);border-radius:12px;padding:10px 14px;} .bl-tile span{display:block;color:var(--muted);font-size:12.5px;} .bl-tile b{font-size:20px;} .bl-run{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;} .bl-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;} .bl-hd span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;} .bl-hd em{font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;background:var(--border-soft);} .bl-hd i{font-style:normal;margin-left:10px;color:var(--muted);} .bl-a.ADD{color:var(--s-done,#2e7d32);} .bl-a.DEL{color:#c62828;} .bl-a.QTY{color:#b26a00;} .bl-a.CHG{color:#6a3fb5;} .bl-t{width:100%;border-collapse:collapse;font-size:13px;} .bl-t th,.bl-t td{text-align:left;padding:6px 14px;border-top:1px solid var(--border-soft);} .bl-t th{color:var(--muted);font-weight:600;} .bl-w{color:#b26a00;} .bl-memo{padding:8px 14px 12px;border-top:1px solid var(--border-soft);font-size:13px;} .bl-memo small{color:var(--muted);} .bl-mi{display:flex;gap:8px;margin-top:6px;} .bl-mi .search{flex:1;max-width:none;}
 .bq-scroll{overflow:auto; max-height:calc(100vh - 230px); min-height:240px;} #view-bomqty > .mbc-bar{position:sticky; top:0; z-index:6; background:var(--paper); padding:8px 0; margin-bottom:8px;} .bq-fr{display:inline-flex; align-items:center; gap:3px; cursor:pointer;} .bq-fr input{margin:0; cursor:pointer;}
 .bq-tbl{table-layout:fixed; border-collapse:collapse; font-size:12px;}
 .bq-tbl th{position:sticky; top:0; z-index:2; text-align:left; font-weight:700; font-size:11px; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--border); background:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:grab; user-select:none;}
@@ -1554,9 +1554,9 @@ body.guest-mode #addPreAppliedBtn{display:none !important;}
       <div class="nav-folder open" data-folder="sap" data-open="1">
         <button type="button" class="nav-fold-hd" aria-expanded="true"><span class="nav-fold-caret" aria-hidden="true">▸</span><span class="nav-fold-name">SAP</span><span class="nav-fold-dot" aria-hidden="true"></span></button>
         <div class="nav-fold-body"><div class="nav-fold-inner">
+        <button class="navbtn" data-view="ecoreg"><span class="nav-ico">🧾</span>ECO 등록 (CC01)</button>
         <button class="navbtn" data-view="sapmacro"><span class="nav-ico">⚙️</span>SAP BOM 매크로</button>
         <button class="navbtn" data-view="bomlog"><span class="nav-ico">📜</span>BOM 변경내역</button>
-        <button class="navbtn" data-view="ecoreg"><span class="nav-ico">🧾</span>ECO 등록</button>
         <button class="navbtn" data-view="mbomcheck"><span class="nav-ico">🧩</span>PCBA MBOM생성현황</button>
         <button class="navbtn" data-view="bomqty"><span class="nav-ico">🔢</span>SAP BOM 자재 수량</button>
         </div></div>
@@ -3609,7 +3609,8 @@ function navSyncFolders_(){
 function applyMenuLayout_(){
   const list = document.getElementById('navList');
   const p = menuPrefs_(), hidden = new Set(p.hidden||[]);
-  const order = [...(p.order||[]).filter(v=>DEFAULT_MENU_ORDER.includes(v)), ...DEFAULT_MENU_ORDER.filter(v=>!(p.order||[]).includes(v))];
+  const order = (p.order||[]).filter(v=>DEFAULT_MENU_ORDER.includes(v));
+  DEFAULT_MENU_ORDER.forEach((v, k)=>{ if(order.includes(v)) return; const nx = DEFAULT_MENU_ORDER.slice(k + 1).find(w=> order.includes(w)), at = nx ? order.indexOf(nx) : -1; if(at < 0) order.push(v); else order.splice(at, 0, v); });
   order.forEach(v=>{ const b = list.querySelector(`.navbtn[data-view="${v}"]`); if(!b) return; b.classList.toggle('nav-hidden', hidden.has(v)); b.parentElement.appendChild(b); });
   navSyncFolders_();
   if(typeof shareQuickFill_ === 'function') shareQuickFill_(); // 조회용 링크 "열릴 화면" 목록도 같은 순서·숨김으로
@@ -4659,33 +4660,67 @@ async function ecPoll_(h, since){
 }
 async function ecRun_(){
   const L = ecLines_(); if(!L.length || L.some(x=> x.err)) return;
-  const job = ['ILMECOJOB\t1', 'AUTO\t' + (EC_.auto ? 1 : 0), 'COUNT\t' + L.length].concat(L.map(x=> 'ECO\t' + x.n + '\t' + x.t + '\t' + x.d), ['END']).join('\r\n');
+  const job = ['ILMECOJOB\t1', 'AUTO\t1', 'COUNT\t' + L.length].concat(L.map(x=> 'ECO\t' + x.n + '\t' + x.t + '\t' + x.d), ['END']).join('\r\n');
   try{ await navigator.clipboard.writeText(job); }catch(e){ alert('등록 내용을 클립보드에 넣지 못했어요. 이 화면을 한 번 클릭한 뒤 다시 눌러 주세요.'); return; }
   EC_.res = new Map(L.map(x=> [x.n, {s: 'wait', why: ''}])); const since = Date.now() - 3000; EC_.run = {since}; ecSave_(); renderEcoReg();
   location.href = 'ilmsap:eco/1';
   const h = await MBC_RH_.auto(); if(h) ecPoll_(h, since); else { EC_.run = {needPick: true, since}; renderEcoReg(); }
 }
 window.addEventListener('focus', ()=> setTimeout(async ()=>{ if(!EC_.run) return; try{ const t = await navigator.clipboard.readText(); if(t && t.startsWith('ILMECORES')) ecApply_(t); }catch(e){} }, 400));
-const ecTr_ = (r, i)=> '<tr data-i="' + i + '"><td class="no">' + (i + 1) + '</td>' + EC_KS_.map(k=> '<td><input data-k="' + k + '" value="' + escapeHtml(r[k] || '') + '"' + (k === 'd' ? ' placeholder="2026-12-17"' : '') + '></td>').join('') + '<td class="st"></td><td class="x"><button title="이 줄 지우기">✕</button></td></tr>';
+const ecTr_ = (r, i)=> '<tr data-i="' + i + '"><td class="no">' + (i + 1) + '</td>' + EC_KS_.map(k=> '<td><input readonly data-k="' + k + '" value="' + escapeHtml(r[k] || '') + '"' + (k === 'd' ? ' placeholder="2026-12-17"' : '') + '></td>').join('') + '<td class="st"></td><td class="x"><button title="이 줄 지우기">✕</button></td></tr>';
+// 엑셀처럼: 클릭 = 칸 선택 · 드래그/Shift+방향키 = 범위 · 방향키·Tab·Enter = 이동 · 글자를 치면 새로 씀 · 더블클릭/F2 = 고치기 · Esc = 취소 · Ctrl+C/V · Delete
+function ecGrid_(tb){
+  const NC = EC_KS_.length, cell = (r, c)=> tb.querySelector('tr[data-i="' + r + '"] input[data-k="' + EC_KS_[c] + '"]'), pos = el=> el && el.dataset && el.dataset.k ? [+el.closest('tr').dataset.i, EC_KS_.indexOf(el.dataset.k)] : null;
+  let drag = false, ed = null, old = '';
+  const box = ()=>{ const S = EC_.sel; return S ? {r0: Math.min(S.r0, S.r1), r1: Math.max(S.r0, S.r1), c0: Math.min(S.c0, S.c1), c1: Math.max(S.c0, S.c1)} : null; };
+  const paint = ()=>{ const B = box(); tb.querySelectorAll('input[data-k]').forEach(i=>{ const p = pos(i); i.classList.toggle('ec-sel', !!B && p[0] >= B.r0 && p[0] <= B.r1 && p[1] >= B.c0 && p[1] <= B.c1); }); };
+  const grow = n=>{ while(EC_.rows.length <= n){ EC_.rows.push(ecBlank_()); tb.insertAdjacentHTML('beforeend', ecTr_(EC_.rows[EC_.rows.length - 1], EC_.rows.length - 1)); } };
+  const go = (r, c, ext)=>{ r = Math.max(0, r); c = Math.max(0, Math.min(NC - 1, c)); grow(r); EC_.sel = ext && EC_.sel ? {...EC_.sel, r1: r, c1: c} : {r0: r, c0: c, r1: r, c1: c}; paint(); const e = cell(r, c); if(e){ e.focus({preventScroll: true}); e.closest('td').scrollIntoView({block: 'nearest'}); } };
+  const put = (r, c, v)=>{ grow(r); EC_.rows[r][EC_KS_[c]] = v; const e = cell(r, c); if(e) e.value = v; };
+  const done = ()=>{ ecSave_(); ecStatus_(); paint(); };
+  const start = (el, fresh)=>{ ed = el; old = el.value; el.readOnly = false; if(fresh) el.value = ''; else { const n = el.value.length; try{ el.setSelectionRange(n, n); }catch(e){} } };
+  const end = keep=>{ if(!ed) return; const el = ed, p = pos(el); ed = null; if(!keep) el.value = old; el.readOnly = true; put(p[0], p[1], el.value); if(p[0] >= EC_.rows.length - 1) grow(p[0] + 1); done(); };
+  tb.addEventListener('mousedown', e=>{ const el = e.target.closest('input[data-k]'); if(!el) return; const p = pos(el); if(ed && ed === el) return; if(ed) end(true); e.preventDefault(); drag = true; go(p[0], p[1], e.shiftKey); });
+  tb.addEventListener('mouseover', e=>{ if(!drag) return; const el = e.target.closest('input[data-k]'); if(el){ const p = pos(el); go(p[0], p[1], true); } });
+  document.addEventListener('mouseup', ()=>{ drag = false; });
+  tb.addEventListener('dblclick', e=>{ const el = e.target.closest('input[data-k]'); if(el && !ed) start(el, false); });
+  tb.addEventListener('input', e=>{ const el = e.target; if(el === ed){ const p = pos(el); EC_.rows[p[0]][EC_KS_[p[1]]] = el.value; ecStatus_(); } });
+  tb.addEventListener('keydown', e=>{
+    const el = e.target, p = pos(el); if(!p) return;
+    if(ed){ if(e.key === 'Enter'){ e.preventDefault(); end(true); go(p[0] + (e.shiftKey ? -1 : 1), p[1]); } else if(e.key === 'Tab'){ e.preventDefault(); end(true); go(p[0], p[1] + (e.shiftKey ? -1 : 1)); } else if(e.key === 'Escape'){ e.preventDefault(); end(false); go(p[0], p[1]); } return; }
+    const mv = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[e.key];
+    if(mv){ e.preventDefault(); const S = EC_.sel || {r1: p[0], c1: p[1]}; const b = e.shiftKey ? [S.r1, S.c1] : p; go(b[0] + mv[0], b[1] + mv[1], e.shiftKey); return; }
+    if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); go(p[0] + (e.key === 'Enter' ? (e.shiftKey ? -1 : 1) : 0), p[1] + (e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0)); return; }
+    if(e.key === 'F2'){ e.preventDefault(); start(el, false); return; }
+    if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); const B = box() || {r0: p[0], r1: p[0], c0: p[1], c1: p[1]}; for(let r = B.r0; r <= B.r1; r++) for(let c = B.c0; c <= B.c1; c++) put(r, c, ''); done(); return; }
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a'){ e.preventDefault(); EC_.sel = {r0: 0, c0: 0, r1: EC_.rows.length - 1, c1: NC - 1}; paint(); return; }
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'){ e.preventDefault(); const B = box() || {r0: p[0], r1: p[0], c0: p[1], c1: p[1]}, L = [];
+      for(let r = B.r0; r <= B.r1; r++){ const o = []; for(let c = B.c0; c <= B.c1; c++) o.push((EC_.rows[r] || {})[EC_KS_[c]] || ''); L.push(o.join('\t')); }
+      navigator.clipboard.writeText(L.join('\r\n')).catch(()=>{}); return; }
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key.length === 1 || e.key === 'Process' || e.isComposing){ EC_.sel = {r0: p[0], c0: p[1], r1: p[0], c1: p[1]}; paint(); start(el, true); } // 글자를 치면 새로 씀(한글 입력도)
+  });
+  tb.addEventListener('paste', e=>{ const el = e.target.closest('input[data-k]'); if(!el) return; const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '').replace(/\n+$/, '');
+    if(ed && !/[\t\n]/.test(t)) return; e.preventDefault(); if(ed) end(true);
+    const B = box(), p = pos(el), r0 = B ? B.r0 : p[0], c0 = B ? B.c0 : p[1];
+    if(!/[\t\n]/.test(t) && B){ for(let r = B.r0; r <= B.r1; r++) for(let c = B.c0; c <= B.c1; c++) put(r, c, t.trim()); done(); return; } // 한 값 → 고른 범위를 모두 채움
+    let g = t.split('\n').map(l=> l.split('\t')); if(g.length > 1 && /ECO|번호|제목|적용/i.test(g[0].join(' ')) && !ecDate_(g[0][2])) g = g.slice(1);
+    g.forEach((c, d)=> c.forEach((v, j)=>{ if(c0 + j < NC) put(r0 + d, c0 + j, v.trim()); }));
+    EC_.sel = {r0, c0, r1: r0 + g.length - 1, c1: Math.min(NC - 1, c0 + Math.max(...g.map(c=> c.length)) - 1)}; grow(r0 + g.length); done(); });
+  if(EC_.sel) paint();
+}
 function renderEcoReg(){
   const el = document.getElementById('view-ecoreg'); if(!el) return; ecLoad_(); const esc = escapeHtml;
-  el.innerHTML = '<div class="mbc-bar"><button class="btn" id="ecRun">▶ SAP에서 등록</button><label><input type="checkbox" id="ecAuto"' + (EC_.auto ? ' checked' : '') + '> 자동 확인 <small style="color:var(--muted)">(건마다 묻지 않고 저장)</small></label>'
+  el.innerHTML = '<div class="mbc-bar"><button class="btn" id="ecRun">▶ SAP에서 등록</button><span class="ec-hint" style="margin:0">건마다 묻지 않고 바로 저장 · 문제가 보이면 저장 안 하고 멈춤</span>'
     + '<button class="btn btn-ghost" id="ecStop">■ 실행 중단</button><button class="btn btn-ghost" id="ecPick">📂 결과 파일 불러오기</button><span style="flex:1"></span><button class="btn btn-ghost" data-ecadd="5">+5줄</button><button class="btn btn-ghost" id="ecClr">모두 지우기</button></div>'
     + (EC_.run ? '<div class="bl-err">' + (EC_.run.needPick ? '실시간 결과를 보려면 [📂 결과 파일 불러오기] → 다운로드 폴더의 SAP매크로_결과.txt를 한 번 골라 주세요(다음부터 자동).' : 'SAP에서 등록 중… 끝날 때까지 SAP 화면을 건드리지 마세요.') + '</div>' : '')
     + '<p class="ec-hint">엑셀에서 <b>ECO번호 · 제목 · 적용일자</b> 세 칸을 복사해 표에 붙여넣어도 됩니다. 이미 있는 번호는 손대지 않고 넘어갑니다. 늘 같은 값(기록한 대로): 변경 사유 = 제목 · 상태 01 · 대상 0번 줄(활성·관리 레코드·생성)·3번 줄(활성·생성) · 대체일자 "M-BOM 변경" + 적용일자.</p>'
-    + '<div id="ecSum" class="ec-hint"></div>'
+    + '<div id="ecSum" class="ec-hint"></div><p class="ec-hint">엑셀처럼: 클릭 = 칸 선택 · 드래그/Shift+방향키 = 범위 · 방향키·Tab·Enter = 이동 · 글자를 치면 새로 씀 · 더블클릭/F2 = 고치기 · Esc = 취소 · Ctrl+C 복사 · Ctrl+V 붙여넣기(한 값이면 고른 범위를 모두 채움) · Delete 지우기</p>'
     + '<table class="ec-t"><thead><tr><th>#</th><th style="width:18%">ECO번호</th><th style="width:38%">제목 (40자까지)</th><th style="width:14%">적용일자</th><th>확인 · 결과</th><th></th></tr></thead><tbody id="ecTb">'
     + EC_.rows.map(ecTr_).join('') + '</tbody></table>';
   ecStatus_();
-  const tb = el.querySelector('#ecTb');
-  tb.addEventListener('input', e=>{ const i = e.target.dataset.k && +e.target.closest('tr').dataset.i; if(!e.target.dataset.k) return; EC_.rows[i][e.target.dataset.k] = e.target.value; if(i >= EC_.rows.length - 1){ EC_.rows.push(ecBlank_()); tb.insertAdjacentHTML('beforeend', ecTr_(EC_.rows[EC_.rows.length - 1], EC_.rows.length - 1)); } ecSave_(); ecStatus_(); }); // 맨 아래 줄에 쓰면 빈 줄 하나 더(다시 그리지 않아 커서 그대로)
-  tb.addEventListener('paste', e=>{ const inp = e.target.closest('input[data-k]'); if(!inp) return; const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '').replace(/\n+$/, ''); if(!/[\t\n]/.test(t)) return; e.preventDefault();
-    let g = t.split('\n').map(l=> l.split('\t')); if(g.length && /ECO|번호|제목|적용/i.test(g[0].join(' ')) && !ecDate_(g[0][2])) g = g.slice(1);
-    const r0 = +inp.closest('tr').dataset.i, c0 = EC_KS_.indexOf(inp.dataset.k);
-    g.forEach((c, d)=>{ while(EC_.rows.length <= r0 + d) EC_.rows.push(ecBlank_()); c.forEach((v, j)=>{ const k = EC_KS_[c0 + j]; if(k) EC_.rows[r0 + d][k] = v.trim(); }); });
-    EC_.rows.push(ecBlank_()); ecSave_(); renderEcoReg(); });
-  tb.addEventListener('click', e=>{ const b = e.target.closest('td.x button'); if(!b) return; EC_.rows.splice(+b.closest('tr').dataset.i, 1); if(!EC_.rows.length) EC_.rows.push(ecBlank_()); ecSave_(); renderEcoReg(); });
-  el.querySelector('#ecAuto').onchange = e=>{ EC_.auto = e.target.checked; ecSave_(); };
+  const tb = el.querySelector('#ecTb'); ecGrid_(tb);
+  tb.addEventListener('click', e=>{ const b = e.target.closest('td.x button'); if(!b) return; EC_.rows.splice(+b.closest('tr').dataset.i, 1); if(!EC_.rows.length) EC_.rows.push(ecBlank_()); EC_.sel = null; ecSave_(); renderEcoReg(); });
   el.querySelector('[data-ecadd]').onclick = ()=>{ for(let k = 0; k < 5; k++) EC_.rows.push(ecBlank_()); ecSave_(); renderEcoReg(); };
   el.querySelector('#ecClr').onclick = ()=>{ if(EC_.rows.some(r=> r.n || r.t || r.d) && !confirm('표를 모두 지울까요?')) return; EC_.rows = Array.from({length: 5}, ecBlank_); EC_.res = null; ecSave_(); renderEcoReg(); };
   el.querySelector('#ecRun').onclick = ecRun_;
@@ -5946,7 +5981,7 @@ const TITLES = {
   labelpreview:['라벨 미리보기', 'MES 라벨 수동출력(Print Label)에 넣을 값을 입력하면 실제 라벨이 어떻게 찍힐지 미리 보여줍니다.'],
   sapbomcompare:['EBOM ↔ SAP BOM 비교', 'EBOM과 SAP BOM 파일을 업로드하여 구성품과 수량 차이를 비교합니다.'],
   sapmacro:['SAP BOM 매크로', '모품번·자품번·수량·단위를 넣으면 SAP에서 BOM을 생성(CS01)하거나 변경(CS02)하고, 저장 전·후에 다시 읽어 확인합니다.'],
-  ecoreg:['ECO 등록', 'ECO번호·제목·적용일자를 넣으면 SAP 매크로가 CC01로 하나씩 등록하고, 다시 읽어 확인합니다.'],
+  ecoreg:['ECO 등록 (CC01)', 'ECO번호·제목·적용일자를 넣으면 SAP 매크로가 CC01로 하나씩 등록·저장하고, 다시 읽어 확인합니다.'],
   bomlog:['BOM 변경내역', 'SAP BOM 매크로로 SAP에 저장된 줄을 모두 기록합니다. 기록은 고칠 수 없고 메모만 덧붙입니다.'],
   bomqty:['SAP BOM 자재 수량', '엑셀에서 대상 BOM·대상 자재·목표 총수량을 붙여넣으면, SAP ZPPR0160 정전개로 BOM마다 그 자재가 모두 몇 개 들어 있는지·어느 상위 밑에 있는지 찾아 목표와 비교합니다. 조회만 하고 SAP에는 아무것도 저장하지 않아요.'],
   mbomcheck:['PCBA MBOM생성현황', 'SAP ZPPR0021A의 MBOM 생성 요청을 모두 열어 SAPCODE 누락을 찾고, 요청 담당자별 MDM 요청 메일을 만듭니다. 같은 보드 중복 요청은 가장 최근 요청만 남기고 Not Creation, 빨강이 하나도 없는 보드는 Costing을 모두 X로 넣고 Creation Request까지 자동으로 누릅니다.'],
