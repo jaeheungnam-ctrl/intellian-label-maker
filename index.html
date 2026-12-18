@@ -1982,6 +1982,43 @@ function fbIsSuperAdmin_(){ return FB.dev || FB_SUPERADMINS.includes(loginEmail_
   }catch(e){}
 })();
 
+// PLM→보드 버튼: PLM WorkList 화면의 표(AUIGrid) 줄을 #plmrows=로 받아 → WorkList 엑셀 가져오기와 같은 검토 창(빠진 업무 + 링크). 반영은 사람이 [반영하기]
+const PLM_ROW_F_ = ['구분','단계','번호','현재활동','문서제목','문서상태','활동상태','등록자','담당자','등록일','요청일','수신일','완료일','_oid'];
+(function adoptPlmRows_(){
+  try{
+    const m = /[#&]plmrows=([^&]+)/.exec(location.hash);
+    if(!m) return;
+    sessionStorage.setItem('ppe_plm_rows', decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+  }catch(e){}
+})();
+function plmLinkFromOid_(oid){
+  const m = /^com\.e3ps\.([\w.]+):(\d+)$/.exec(String(oid||'').trim()); if(!m) return '';
+  const P = {'mdm.MasterDataManagement':'mdm/viewMDM', 'change.EChangeNotice':'ecn/viewECN', 'change.EChangeOrder':'eco/viewECO'}[m[1]];
+  return P ? 'http://plm.intelliantech.com/Windchill/intellian/' + P + '?oid=com.e3ps.' + m[1] + ':' + m[2] : '';
+}
+function plmHashImport_(){
+  let raw = ''; try{ raw = sessionStorage.getItem('ppe_plm_rows') || ''; }catch(e){}
+  if(!raw) return;
+  if(!boardSync.connected || !TASKS.length || typeof buildPlmImport_ !== 'function'){ setTimeout(plmHashImport_, 1000); return; }
+  try{ sessionStorage.removeItem('ppe_plm_rows'); }catch(e){}
+  let arr; try{ arr = JSON.parse(raw); }catch(e){ alert('PLM에서 받은 내용을 읽지 못했습니다.'); return; }
+  if(!Array.isArray(arr) || !arr.length){ alert('PLM에서 받은 줄이 없습니다.'); return; }
+  const rows = arr.filter(Array.isArray).map(a=> Object.fromEntries(PLM_ROW_F_.map((k,i)=> [k, String(a[i] == null ? '' : a[i])])));
+  openPlmReview_(buildPlmImport_(rows));
+}
+setTimeout(plmHashImport_, 1500);
+function plmBookmarklet_(){
+  const board = location.origin + location.pathname;
+  const js = "(()=>{try{const ids=new Set([window.myGridID]);Object.keys(window).forEach(k=>{try{const v=window[k];if(typeof v==='string'&&v[0]==='#'&&AUIGrid.isCreated(v))ids.add(v)}catch(e){}});"
+    + "const F=['eoTypeName','activeGroupName','eoNumber','activeName','eoName','eoStateName','stateName','createFullName','activeUserName','createDateFormat','finishDate','receiveDate','completeDate','eoOid'];const rows=[];"
+    + "ids.forEach(g=>{try{(AUIGrid.getGridData(g)||[]).forEach(x=>{if(x&&x.eoNumber)rows.push(F.map(f=>x[f]==null?'':String(x[f])))})}catch(e){}});"
+    + "if(!rows.length){alert('PLM 작업 목록(WorkList) 화면에서 눌러 주세요. 표를 찾지 못했습니다.');return}"
+    + "if(!confirm(rows.length+'줄을 프로세스 보드로 보냅니다.\\n화면 표에 있는 줄만 보내니, 한 페이지 줄 수를 크게 해 주세요.'))return;"
+    + "window.open(" + JSON.stringify(board + '#plmrows=') + "+encodeURIComponent(JSON.stringify(rows)),'_blank')}catch(e){alert('PLM→보드 실패: '+e.message)}})()";
+  return 'javascript:' + encodeURIComponent(js);
+}
+
 // boardSync: 예전에는 tasks 배열 전체를 outbox에 넣어 통째로 저장했지만,
 // 이제는 "바뀐 카드 id" 단위로만 서버에 반영합니다. 그래서 서로 다른 카드를
 // 여러 명이 동시에 고쳐도 서버 쪽 잠금 시간이 아주 짧게 끝납니다.
@@ -8538,7 +8575,8 @@ function buildPlmImport_(rows){
     const endDate = done ? (core.map(r=> d(r['완료일'])).filter(Boolean).sort().pop() || '') : '';
     // 사후활동만 남은 건: 새로 등록할 때만 수신일 = 가장 이른 등록일, 완료일 = 사후활동이 처음 도착한 날(본 단계가 끝난 날)
     const newRecv = onlyPost ? (rs.map(r=> d(r['등록일'])).filter(Boolean).sort()[0] || '') : '', newEnd = onlyPost ? (acts.map(r=> d(r['수신일'])).filter(Boolean).sort()[0] || '') : '';
-    const plm = {doc, kind, title:String(rs[0]['제목']||'').trim() || doc, type: PLM_KIND_TYPE_[kind], receivedDate, assignDate, bomRecvDate, endDate, done, waiting, newRecv, newEnd,
+    const link = (rs.map(r=> plmLinkFromOid_(r['_oid'])).find(Boolean)) || '';
+    const plm = {doc, kind, link, title:String(rs[0]['제목']||'').trim() || doc, type: PLM_KIND_TYPE_[kind], receivedDate, assignDate, bomRecvDate, endDate, done, waiting, newRecv, newEnd,
       left: left.map(r=> `${String(r['활동']).trim()}(${String(r['활동상태']).trim()})`)};
     const existing = TASKS.find(t=> t.docNumber === doc);
     // 신규코드등록(MDM)은 SAP MBOM 구성 단계(STEP7)가 와야 우리 팀 업무 — 안 왔으면 새로 등록하지 않음(사용자 2026-11-27)
@@ -8566,6 +8604,7 @@ function openPlmReview_(res){
       <div style="font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.6;">
         ECN·MCN·신규코드등록·Serial Master 등록 건을 번호별로 묶었습니다(MCN은 ECO, Serial Master 등록은 기타업무로 · 신규코드등록의 사후활동은 완료 기준에서 제외). 수신일 = "업무 할당" 활동의 수신일(없으면 BOM 변경 수신일 하루 전), BOM 변경 수신일도 따로 저장, 완료일 = STEP3(BOM 변경 및 제품 발주 통제)까지 끝난 날(작업 지도서 개정·Packing List 검토는 완료 기준에서 제외).<br>
         · <b>새로 등록 ${toCreate.length}건</b> (완료 ${toCreate.filter(c=>c.done).length} / 남은 건 ${toCreate.filter(c=>!c.done).length}) — 담당자 ${escapeHtml(plmOwner_())}, MODEL 미분류<br>
+        ${toUpdate.some(u=> u.plm.link && !u.existing.link) ? `· <b>보드에 링크가 없는 ${toUpdate.filter(u=> u.plm.link && !u.existing.link).length}건에 PLM 링크를 넣음</b> (이미 있는 링크는 그대로)<br>` : ''}
         · <b>보드에 이미 있는 건 ${toUpdate.length}건</b> — 수신일·완료일만 바꿈(실제로 날짜가 바뀌는 건 ${dateChanged}건), 상태·제목·담당자는 그대로<br>
         ${toWait.length ? `· <b>보드에서 '진행 중'인데 PLM에서 아직 우리 팀에 안 넘어온 ${toWait.length}건 → '업무할당 완료'로 바꿈</b> (남은 활동이 모두 수신일 없음)<br>` : ''}${toCreate.some(c=>c.waiting) ? `· 새 건 중 아직 안 넘어온 ${toCreate.filter(c=>c.waiting).length}건은 '업무할당 완료'로 등록<br>` : ''}
         ${notYet.length ? `· SAP MBOM 단계가 아직 안 온 신규코드등록 ${notYet.length}건은 등록하지 않음 (${notYet.map(escapeHtml).join(', ')})<br>` : ''}${cancelled.length ? `· 전부 취소된 ${cancelled.length}건은 뺌<br>` : ''}${skipped ? `· 대상이 아닌 구분은 뺌: ${skipped}<br>` : ''}
@@ -8602,7 +8641,7 @@ function openPlmReview_(res){
       TASKS.push({
         // id의 숫자 = 생성 시각으로 쓰이므로(NEW 표시·오늘 등록) 지금이 아니라 실제 수신일로 — 과거 건 수백 개에 NEW가 붙지 않게
         id: 't' + ((parseDueDate(c.receivedDate || c.newRecv) || new Date(0)).getTime()) + '_' + i + Math.random().toString(36).slice(2,6),
-        title: c.title, model: '미분류', assignee: owner, docNumber: c.doc, note: '', status,
+        title: c.title, model: '미분류', assignee: owner, docNumber: c.doc, note: '', status, link: c.link || '',
         dueRequest: '', receivedDate: c.receivedDate || c.newRecv || '', assignDate: c.assignDate, bomRecvDate: c.bomRecvDate, endDate: c.endDate || c.newEnd || '', type: c.type,
         ecnStep: c.type === 'ECO' ? 'assigned' : 'na', actionItems: blank,
         author: currentUserLabel(), authorId: currentUserId, comments: [], delayReason: null, delayOverrideAt: null
@@ -8613,6 +8652,7 @@ function openPlmReview_(res){
       if(plm.assignDate) existing.assignDate = plm.assignDate;
       if(plm.bomRecvDate) existing.bomRecvDate = plm.bomRecvDate;
       if(plm.endDate) existing.endDate = plm.endDate;
+      if(plm.link && !existing.link) existing.link = plm.link;
     });
     toWait.forEach(({existing})=>{ existing.status = '업무할당 완료'; });
     applyAutomationRules();
@@ -9251,6 +9291,7 @@ function openAddForm(){
     <div class="modal-body">
       <div class="dropzone" id="addExcelDrop" role="button" tabindex="0"><b>엑셀 파일을 여기에 끌어 놓으세요</b><br>또는 클릭하여 업로드 (.xlsx, .xls)<input type="file" id="addExcelInput" accept=".xlsx,.xls" hidden></div>
       <div style="text-align:right; margin-top:4px;"><button type="button" class="btn-ghost" id="downloadExcelTemplateBtn" style="font-size:11.5px; padding:4px 8px;">📥 업무 일괄등록 양식 다운로드</button></div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.6;">엑셀 없이: <a href="${plmBookmarklet_()}" onclick="alert('이 버튼을 Edge 즐겨찾기 모음으로 끌어다 놓으세요. 그다음 PLM 작업 목록(WorkList) 화면에서 즐겨찾기의 [PLM→보드]를 누르면, 빠진 업무와 PLM 링크를 이 검토 창으로 가져옵니다.');return false;" style="font-weight:700; padding:2px 8px; border:1px solid var(--border-soft); border-radius:6px; text-decoration:none;">PLM→보드</a> 를 즐겨찾기 모음에 끌어다 놓고, PLM WorkList 화면에서 누르세요.</div>
       <div class="dropzone" id="dropzone">
         <div class="dz-icon">📋</div>
         <div class="dz-text"><b>스크린샷을 붙여넣으세요</b> (Ctrl+V / Cmd+V)<br>또는 클릭해서 이미지 파일을 선택하세요<br>Windchill 표를 드래그로 선택해 복사한 텍스트를 붙여넣어도 인식됩니다(OCR보다 정확함)<br><span style="font-size:11px">브라우저 안에서만 처리합니다 (외부 서버로 전송되지 않음)</span></div>
