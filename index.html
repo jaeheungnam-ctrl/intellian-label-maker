@@ -1984,6 +1984,22 @@ function fbIsSuperAdmin_(){ return FB.dev || FB_SUPERADMINS.includes(loginEmail_
 
 // PLM→보드 버튼: PLM WorkList 화면의 표(AUIGrid) 줄을 #plmrows=로 받아 → WorkList 엑셀 가져오기와 같은 검토 창(빠진 업무 + 링크). 반영은 사람이 [반영하기]
 const PLM_ROW_F_ = ['구분','단계','번호','현재활동','문서제목','문서상태','활동상태','등록자','담당자','등록일','요청일','수신일','완료일','_oid'];
+(function waitPlmRows_(){
+  try{
+    if(!/[#&]plmwait=1/.test(location.hash) || !window.opener) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const PLM_ORIGIN = 'http://plm.intelliantech.com';
+    let got = false, n = 0;
+    window.addEventListener('message', e=>{
+      if(e.origin !== PLM_ORIGIN || !e.data || !Array.isArray(e.data.plmrows)) return;
+      got = true;
+      try{ sessionStorage.setItem('ppe_plm_rows', JSON.stringify(e.data.plmrows)); }catch(err){ alert('PLM 줄이 너무 많아 받지 못했습니다. 기간을 줄여 다시 눌러 주세요.'); return; }
+      setTimeout(plmHashImport_, 500);
+    });
+    const ping = ()=>{ if(got || n++ > 60) return; try{ window.opener.postMessage('ilm-plm-ready', PLM_ORIGIN); }catch(err){} setTimeout(ping, 500); };
+    ping();
+  }catch(e){}
+})();
 (function adoptPlmRows_(){
   try{
     const m = /[#&]plmrows=([^&]+)/.exec(location.hash);
@@ -2015,7 +2031,9 @@ function plmBookmarklet_(){
     + "ids.forEach(g=>{try{(AUIGrid.getGridData(g)||[]).forEach(x=>{if(x&&x.eoNumber)rows.push(F.map(f=>x[f]==null?'':String(x[f])))})}catch(e){}});"
     + "if(!rows.length){alert('PLM 작업 목록(WorkList) 화면에서 눌러 주세요. 표를 찾지 못했습니다.');return}"
     + "if(!confirm(rows.length+'줄을 프로세스 보드로 보냅니다.\\n화면 표에 있는 줄만 보내니, 한 페이지 줄 수를 크게 해 주세요.'))return;"
-    + "window.open(" + JSON.stringify(board + '#plmrows=') + "+encodeURIComponent(JSON.stringify(rows)),'_blank')}catch(e){alert('PLM→보드 실패: '+e.message)}})()";
+    + "const B=" + JSON.stringify(board) + ";const w=window.open(B+'#plmwait=1','_blank');if(!w){alert('팝업이 막혔습니다. 이 사이트의 팝업을 허용해 주세요.');return}"
+    + "const h=e=>{if(e.source===w&&e.data==='ilm-plm-ready'){w.postMessage({plmrows:rows},new URL(B).origin);window.removeEventListener('message',h)}};window.addEventListener('message',h)"
+    + "}catch(e){alert('PLM→보드 실패: '+e.message)}})()";
   return 'javascript:' + encodeURIComponent(js);
 }
 
