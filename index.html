@@ -2039,7 +2039,9 @@ function plmBmSrc_(B){
     Object.keys(window).forEach(k=>{ try{ const v = window[k]; if(typeof v === 'string' && v[0] === '#' && AUIGrid.isCreated(v)) ids.add(v); }catch(e){} });
     const setV = (id, v)=>{ const e = document.getElementById(id); if(!e) return false; e.value = v; e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true})); if(window.jQuery) jQuery(e).val(v).trigger('change'); return true; };
     if(!setV('predate', from.trim()) || !setV('postdate', ymd(t))){ w.close(); alert('등록일 칸(predate/postdate)을 찾지 못했습니다.'); return; }
-    setV('rows', 'ALL');
+    // 줄 수: 화면 글자 'ALL'인 항목의 실제 값으로(값이 'ALL'이 아님 — 그대로 넣으면 PLM 서버 오류, 2026-12-21)
+    const rs = document.getElementById('rows'), ao = rs && [...rs.options].find(o=> /^all$/i.test(o.text.trim()));
+    if(ao) setV('rows', ao.value);
     let ready = false, rows = null, sent = false;
     const send = ()=>{ if(sent || !ready || !rows) return; sent = true; w.postMessage({plmrows: rows}, new URL(B).origin); };
     window.addEventListener('message', e=>{ if(e.source === w && e.data === 'ilm-plm-ready'){ ready = true; send(); } });
