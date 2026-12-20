@@ -2269,7 +2269,8 @@ window.storage={
       setTimeout(()=>revertGuestChange_(key), 0);
       return {key, value:text};
     }
-    localStorage.setItem(boardLocalKey(key,shared), text);
+    // 이 PC 사본이 저장 한도를 넘어도 서버로 보내는 건 계속(예전엔 여기서 멈춰 수정이 서버에 안 올라갈 수 있었음 — 2026-12-21)
+    try{ localStorage.setItem(boardLocalKey(key,shared), text); }catch(e){ console.warn('[이 PC 사본 저장 못 함 — 저장 공간 부족]', key, e.message); try{ localStorage.removeItem(boardLocalKey(key,shared)); }catch(_){} }
     const name = shared && (/^ppe_tasks_/.test(key)?'tasks':{ppe_activity_log:'activity',ppe_models_v1:'models',ppe_users_v1:'users',ppe_checklists_v1:'checklists',ppe_printers_v1:'printers'}[key]);
     // 연결 상태와 관계없이 모든 수정은 "보낼 목록"에 들어간다(끊겨 있을 때 쓴 내용도 연결되면 올라가도록).
     if(name && !boardSync.booting) queueBoardSave(name, text);
@@ -2856,7 +2857,8 @@ function applyServerTasks(serverTasks){
   [...boardSync.taskServerSnapshot.keys()].forEach(id=>{ if(!serverIds.has(id)){ boardSync.taskServerSnapshot.delete(id); boardSync.taskUpdatedAt.delete(id); } });
   TASKS = next;
   boardSync.lastKnownTasksJson = known;
-  localStorage.setItem(boardLocalKey(STORAGE_KEY,true), JSON.stringify(TASKS));
+  // 이 PC 사본 저장이 브라우저 저장 한도를 넘어도 연결은 끊지 않음(서버가 원본). 넘치면 오래된 사본을 지워 보낼 목록·기준값 저장 자리를 남김 — 2026-12-21 'exceeded the quota'로 끊김
+  try{ localStorage.setItem(boardLocalKey(STORAGE_KEY,true), JSON.stringify(TASKS)); }catch(e){ console.warn('[이 PC 업무 사본 저장 못 함 — 저장 공간 부족]', e.message); try{ localStorage.removeItem(boardLocalKey(STORAGE_KEY,true)); }catch(_){} }
   saveBaselines_();
   savePendingStore_();
   return true;
@@ -2905,11 +2907,7 @@ async function connectBoardShared(){
     const serverActs = Array.isArray(activityState.activity) ? activityState.activity : [];
     const unsentActs = boardSync.outboxActivity.filter(a=>!serverActs.some(s=>s.ts===a.ts)).slice().reverse();
     ACTIVITY_LOG = [...unsentActs, ...serverActs];
-    localStorage.setItem(boardLocalKey(USERS_KEY,true), JSON.stringify(USERS));
-    localStorage.setItem(boardLocalKey(MODELS_KEY,true), JSON.stringify(MODELS));
-    localStorage.setItem(boardLocalKey(CHECKLISTS_KEY,true), JSON.stringify(CHECKLISTS));
-    localStorage.setItem(boardLocalKey(PRINTERS_KEY,true), JSON.stringify(PRINTERS));
-    localStorage.setItem(boardLocalKey(ACTIVITY_KEY,true), JSON.stringify(ACTIVITY_LOG));
+    [[USERS_KEY,USERS],[MODELS_KEY,MODELS],[CHECKLISTS_KEY,CHECKLISTS],[PRINTERS_KEY,PRINTERS],[ACTIVITY_KEY,ACTIVITY_LOG]].forEach(([k,v])=>{ try{ localStorage.setItem(boardLocalKey(k,true), JSON.stringify(v)); }catch(e){ console.warn('[이 PC 사본 저장 못 함 — 저장 공간 부족]', k, e.message); } });
     resolveIdentity_(); renderCurrent();
   }catch(e){
     err = e;
