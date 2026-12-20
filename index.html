@@ -8631,6 +8631,26 @@ function buildPlmImport_(rows){
   const toWait = toUpdate.filter(u=> u.plm.waiting && u.existing.status === '진행 중');
   return {toCreate, toUpdate, statusDiffs, cancelled, skippedKinds, toWait, notYet};
 }
+// PLM 반영 검토 창 — 무엇이 추가되고 무엇이 바뀌는지 한눈에(사용자 2026-12-21)
+function plmReviewBody_(res){
+  const {toCreate, toUpdate, statusDiffs, toWait, notYet = []} = res;
+  const e = escapeHtml, title = (u)=> e((u.existing && u.existing.title) || u.title || '');
+  const links = toUpdate.filter(u=> u.plm.link && !u.existing.link);
+  const dates = toUpdate.filter(u=> (u.plm.receivedDate && u.existing.receivedDate !== u.plm.receivedDate) || (u.plm.endDate && u.existing.endDate !== u.plm.endDate) || (u.plm.bomRecvDate && u.existing.bomRecvDate !== u.plm.bomRecvDate));
+  const doneNow = statusDiffs.filter(d=> d.plm.done), otherDiff = statusDiffs.filter(d=> !d.plm.done);
+  const chg = (a,b)=> (b && a !== b) ? `<span style="color:var(--muted)">${e(a||'없음')}</span> → <b>${e(b)}</b>` : `<span style="color:var(--muted)">${e(a||'')}</span>`;
+  const tbl = (head, rows)=> rows.length ? `<table style="width:100%; border-collapse:collapse; font-size:12.5px; margin:6px 0 4px;"><thead><tr>${head.map(h=>`<th style="text-align:left; padding:5px 8px; border-bottom:1px solid var(--border-soft); color:var(--muted); font-weight:600; white-space:nowrap;">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,k)=>`<td style="padding:5px 8px; border-bottom:1px solid var(--border-soft); vertical-align:top;${k===0?' font-family:var(--mono); white-space:nowrap;':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div style="font-size:12.5px; color:var(--muted); padding:4px 8px;">없습니다.</div>';
+  const sec = (icon, name, n, note, body, open)=> `<details ${open && n ? 'open' : ''} style="border:1px solid var(--border-soft); border-radius:10px; padding:8px 12px; margin:0 0 10px;"><summary style="cursor:pointer; font-weight:700; font-size:13.5px;">${icon} ${name} <span style="display:inline-block; min-width:22px; text-align:center; padding:0 7px; border-radius:10px; background:${n ? 'var(--ink, #222)' : 'var(--border-soft)'}; color:${n ? '#fff' : 'var(--muted)'}; font-size:12px;">${n}</span> <span style="font-weight:400; font-size:12px; color:var(--muted);">${note}</span></summary>${body}</details>`;
+  const chip = (t, n, c)=> `<span style="display:inline-flex; gap:6px; align-items:center; padding:5px 10px; border-radius:999px; border:1px solid var(--border-soft); font-size:12.5px;${n ? '' : ' opacity:.5;'}"><span style="width:8px; height:8px; border-radius:50%; background:${c};"></span>${t} <b>${n}</b></span>`;
+  return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px;">${chip('새로 등록', toCreate.length, '#2563eb')}${chip('PLM에서 완료됨', doneNow.length, '#16a34a')}${chip('업무할당 완료로', toWait.length, '#d97706')}${chip('링크 추가', links.length, '#7c3aed')}${chip('날짜 바뀜', dates.length, '#64748b')}${chip('등록 안 함', notYet.length, '#94a3b8')}</div>`
+    + sec('🆕', '새로 등록', toCreate.length, '반영하면 보드에 새 카드로 들어감', tbl(['번호','제목','유형','상태','수신일','완료일'], toCreate.map(c=> [e(c.doc), e(c.title), e(c.type), c.done ? '완료' : c.waiting ? '업무할당 완료' : '진행 중', e(c.receivedDate || c.newRecv || ''), e(c.endDate || c.newEnd || '')])), true)
+    + sec('✅', 'PLM에서 완료됨 — 보드는 아직 완료 아님', doneNow.length, '상태는 자동으로 안 바꿈 · 보드에서 직접 옮겨 주세요', tbl(['번호','제목','보드 상태','PLM 완료일'], doneNow.map(d=> [e(d.plm.doc), title(d), e(d.existing.status), e(d.plm.endDate || '')])), true)
+    + sec('⏳', "'업무할당 완료'로 바뀜", toWait.length, "보드는 진행 중인데 PLM에선 아직 우리 팀에 안 넘어옴 — 반영하면 바뀜", tbl(['번호','제목'], toWait.map(u=> [e(u.plm.doc), title(u)])), true)
+    + (otherDiff.length ? sec('↔', '보드는 완료인데 PLM엔 남은 활동 있음', otherDiff.length, '상태는 안 바꿈', tbl(['번호','제목','보드 상태','PLM 남은 활동'], otherDiff.map(d=> [e(d.plm.doc), title(d), e(d.existing.status), e(d.plm.left.join(', '))])), true) : '')
+    + sec('🔗', 'PLM 링크 추가', links.length, '보드에 링크가 없던 건만 · 있는 링크는 그대로', tbl(['번호','제목','링크'], links.map(u=> [e(u.plm.doc), title(u), `<a href="${e(u.plm.link)}" target="_blank" rel="noopener">PLM 열기</a>`])), false)
+    + sec('📅', '날짜 바뀜', dates.length, '수신일·완료일을 PLM 값으로 · 상태·제목·담당자는 그대로', tbl(['번호','제목','수신일','완료일'], dates.map(u=> [e(u.plm.doc), title(u), chg(u.existing.receivedDate, u.plm.receivedDate), chg(u.existing.endDate, u.plm.endDate)])), false)
+    + sec('⛔', '등록 안 함 — SAP MBOM 단계 전 MDM', notYet.length, '우리 팀 단계가 오면 다음에 들어감', notYet.length ? `<div style="font-size:12px; color:var(--muted); padding:4px 8px; line-height:1.7;">${notYet.map(e).join(', ')}</div>` : tbl([], []), false);
+}
 function openPlmReview_(res){
   const {toCreate, toUpdate, statusDiffs, cancelled, skippedKinds, toWait, notYet = []} = res;
   const overlay = document.getElementById('overlay'), modal = document.getElementById('modal');
@@ -8658,14 +8678,7 @@ function openPlmReview_(res){
         <button class="btn" id="plmConfirmBtn">반영하기</button>
       </div>
     </div>
-    <div class="modal-body">
-      <div class="section-title">보드 상태와 PLM이 다른 건 (${statusDiffs.length}건) — 상태는 바꾸지 않았습니다. 확인 후 보드에서 직접 옮겨 주세요</div>
-      ${statusDiffs.length ? `<div class="excel-review-list">${statusDiffs.map(({existing, plm})=> `
-        <div class="excel-review-row"><div class="excel-review-main" style="flex-wrap:wrap; gap:6px 10px;">
-          <span class="mono muted-cell">${escapeHtml(plm.doc)}</span><span class="excel-review-title">${escapeHtml(existing.title)}</span>
-          <span style="font-size:12px;">보드 <b>${escapeHtml(existing.status)}</b> ↔ PLM <b>${plm.done ? '모든 활동 완료 ('+escapeHtml(plm.endDate)+')' : '남은 활동: '+escapeHtml(plm.left.join(', '))}</b></span>
-        </div></div>`).join('')}</div>` : '<div style="font-size:12.5px; color:var(--muted);">없습니다.</div>'}
-    </div>`;
+    <div class="modal-body">${plmReviewBody_(res)}</div>`;
   overlay.classList.add('open');
   document.getElementById('closeModal').addEventListener('click', ()=>{ closeModal(); renderCurrent(); });
   document.getElementById('excelCancelBtn').addEventListener('click', ()=>{ closeModal(); renderCurrent(); });
