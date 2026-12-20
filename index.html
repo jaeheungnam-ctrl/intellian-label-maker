@@ -1996,7 +1996,7 @@ const PLM_ROW_F_ = ['구분','단계','번호','현재활동','문서제목','�
       try{ sessionStorage.setItem('ppe_plm_rows', JSON.stringify(e.data.plmrows)); }catch(err){ alert('PLM 줄이 너무 많아 받지 못했습니다. 기간을 줄여 다시 눌러 주세요.'); return; }
       setTimeout(plmHashImport_, 500);
     });
-    const ping = ()=>{ if(got || n++ > 60) return; try{ window.opener.postMessage('ilm-plm-ready', PLM_ORIGIN); }catch(err){} setTimeout(ping, 500); };
+    const ping = ()=>{ if(got || n++ > 360) return; try{ window.opener.postMessage('ilm-plm-ready', PLM_ORIGIN); }catch(err){} setTimeout(ping, 500); };
     ping();
   }catch(e){}
 })();
@@ -2024,17 +2024,40 @@ function plmHashImport_(){
   openPlmReview_(buildPlmImport_(rows));
 }
 setTimeout(plmHashImport_, 1500);
+// PLM 창에서 도는 코드(즐겨찾기 버튼). 업무관리 > 활동 업무 > 전체함 화면에서: 등록일 기간을 넣고(기본 최근 3개월) 줄 수 ALL로 검색 → 결과를 보드로 (사용자 2026-12-21)
+function plmBmSrc_(B){
+  try{
+    if(!/listECAWorkItem/.test(location.pathname) || typeof AUIGrid === 'undefined'){ alert('PLM 업무관리 > 활동 업무 > 전체함 화면에서 눌러 주세요.'); return; }
+    const p2 = n=> String(n).padStart(2,'0'), ymd = d=> d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+    const t = new Date(), f = new Date(t); f.setMonth(f.getMonth()-3);
+    const from = prompt('등록일 시작일 (이 날부터 오늘까지 조회해서 보드로 보냅니다)', ymd(f));
+    if(from === null) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from.trim())){ alert('날짜는 2026-09-21처럼 넣어 주세요.'); return; }
+    const w = window.open(B + '#plmwait=1', '_blank'); // 팝업 차단을 피하려고 누르자마자 엶
+    if(!w){ alert('팝업이 막혔습니다. 이 사이트의 팝업을 허용해 주세요.'); return; }
+    const ids = new Set([window.myGridID]);
+    Object.keys(window).forEach(k=>{ try{ const v = window[k]; if(typeof v === 'string' && v[0] === '#' && AUIGrid.isCreated(v)) ids.add(v); }catch(e){} });
+    const setV = (id, v)=>{ const e = document.getElementById(id); if(!e) return false; e.value = v; e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true})); if(window.jQuery) jQuery(e).val(v).trigger('change'); return true; };
+    if(!setV('predate', from.trim()) || !setV('postdate', ymd(t))){ w.close(); alert('등록일 칸(predate/postdate)을 찾지 못했습니다.'); return; }
+    setV('rows', 'ALL');
+    let ready = false, rows = null, sent = false;
+    const send = ()=>{ if(sent || !ready || !rows) return; sent = true; w.postMessage({plmrows: rows}, new URL(B).origin); };
+    window.addEventListener('message', e=>{ if(e.source === w && e.data === 'ilm-plm-ready'){ ready = true; send(); } });
+    const grab = ()=>{
+      const F = ['eoTypeName','activeGroupName','eoNumber','activeName','eoName','eoStateName','stateName','createFullName','activeUserName','createDateFormat','finishDate','receiveDate','completeDate','eoOid'], r = [];
+      ids.forEach(g=>{ try{ (AUIGrid.getGridData(g)||[]).forEach(x=>{ if(x && x.eoNumber) r.push(F.map(k=> x[k] == null ? '' : String(x[k]))); }); }catch(e){} });
+      return r;
+    };
+    // 검색 결과가 표에 들어오는 순간을 잡음(setGridData) — 못 잡으면 2분 뒤 그때 표로
+    const orig = AUIGrid.setGridData; let done = false;
+    const finish = ()=>{ if(done) return; done = true; AUIGrid.setGridData = orig; setTimeout(()=>{ rows = grab(); if(!rows.length){ alert('조회된 줄이 없습니다. 기간을 바꿔 다시 눌러 주세요.'); w.close(); return; } document.title = '[보드로 ' + rows.length + '줄 보냄] ' + document.title.replace(/^\[[^\]]*\] /, ''); send(); }, 300); };
+    AUIGrid.setGridData = function(){ const x = orig.apply(this, arguments); finish(); return x; };
+    setTimeout(finish, 120000);
+    if(typeof window.search === 'function') window.search(); else { const b = document.getElementById('searchBtn'); if(b) b.click(); else { finish(); } }
+  }catch(e){ alert('PLM→보드 실패: ' + e.message); }
+}
 function plmBookmarklet_(){
-  const board = location.origin + location.pathname;
-  const js = "(()=>{try{const ids=new Set([window.myGridID]);Object.keys(window).forEach(k=>{try{const v=window[k];if(typeof v==='string'&&v[0]==='#'&&AUIGrid.isCreated(v))ids.add(v)}catch(e){}});"
-    + "const F=['eoTypeName','activeGroupName','eoNumber','activeName','eoName','eoStateName','stateName','createFullName','activeUserName','createDateFormat','finishDate','receiveDate','completeDate','eoOid'];const rows=[];"
-    + "ids.forEach(g=>{try{(AUIGrid.getGridData(g)||[]).forEach(x=>{if(x&&x.eoNumber)rows.push(F.map(f=>x[f]==null?'':String(x[f])))})}catch(e){}});"
-    + "if(!rows.length){alert('PLM 작업 목록(WorkList) 화면에서 눌러 주세요. 표를 찾지 못했습니다.');return}"
-    + "if(!confirm(rows.length+'줄을 프로세스 보드로 보냅니다.\\n화면 표에 있는 줄만 보내니, 한 페이지 줄 수를 크게 해 주세요.'))return;"
-    + "const B=" + JSON.stringify(board) + ";const w=window.open(B+'#plmwait=1','_blank');if(!w){alert('팝업이 막혔습니다. 이 사이트의 팝업을 허용해 주세요.');return}"
-    + "const h=e=>{if(e.source===w&&e.data==='ilm-plm-ready'){w.postMessage({plmrows:rows},new URL(B).origin);window.removeEventListener('message',h)}};window.addEventListener('message',h)"
-    + "}catch(e){alert('PLM→보드 실패: '+e.message)}})()";
-  return 'javascript:' + encodeURIComponent(js);
+  return 'javascript:' + encodeURIComponent('(' + plmBmSrc_.toString() + ')(' + JSON.stringify(location.origin + location.pathname) + ')');
 }
 
 // boardSync: 예전에는 tasks 배열 전체를 outbox에 넣어 통째로 저장했지만,
@@ -9309,7 +9332,7 @@ function openAddForm(){
     <div class="modal-body">
       <div class="dropzone" id="addExcelDrop" role="button" tabindex="0"><b>엑셀 파일을 여기에 끌어 놓으세요</b><br>또는 클릭하여 업로드 (.xlsx, .xls)<input type="file" id="addExcelInput" accept=".xlsx,.xls" hidden></div>
       <div style="text-align:right; margin-top:4px;"><button type="button" class="btn-ghost" id="downloadExcelTemplateBtn" style="font-size:11.5px; padding:4px 8px;">📥 업무 일괄등록 양식 다운로드</button></div>
-      <div style="font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.6;">엑셀 없이: <a href="${plmBookmarklet_()}" onclick="alert('이 버튼을 Edge 즐겨찾기 모음으로 끌어다 놓으세요. 그다음 PLM 작업 목록(WorkList) 화면에서 즐겨찾기의 [PLM→보드]를 누르면, 빠진 업무와 PLM 링크를 이 검토 창으로 가져옵니다.');return false;" style="font-weight:700; padding:2px 8px; border:1px solid var(--border-soft); border-radius:6px; text-decoration:none;">PLM→보드</a> 를 즐겨찾기 모음에 끌어다 놓고, PLM WorkList 화면에서 누르세요.</div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.6;">엑셀 없이: <a href="${plmBookmarklet_()}" onclick="alert('이 버튼을 Edge 즐겨찾기 모음으로 끌어다 놓으세요. 그다음 PLM 업무관리 > 활동 업무 > 전체함 화면에서 즐겨찾기의 [PLM→보드]를 누르면 등록일 시작일을 묻고 알아서 조회한 뒤, 빠진 업무와 PLM 링크를 이 검토 창으로 가져옵니다.');return false;" style="font-weight:700; padding:2px 8px; border:1px solid var(--border-soft); border-radius:6px; text-decoration:none;">PLM→보드</a> 를 즐겨찾기 모음에 끌어다 놓고, PLM 업무관리 &gt; 활동 업무 &gt; 전체함 화면에서 누르세요(등록일 기간을 묻고 알아서 조회합니다).</div>
       <div class="dropzone" id="dropzone">
         <div class="dz-icon">📋</div>
         <div class="dz-text"><b>스크린샷을 붙여넣으세요</b> (Ctrl+V / Cmd+V)<br>또는 클릭해서 이미지 파일을 선택하세요<br>Windchill 표를 드래그로 선택해 복사한 텍스트를 붙여넣어도 인식됩니다(OCR보다 정확함)<br><span style="font-size:11px">브라우저 안에서만 처리합니다 (외부 서버로 전송되지 않음)</span></div>
