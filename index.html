@@ -969,6 +969,44 @@ body:has(#mbcFull) .mbc-live:not(.mbc-full-in){display:none;}
 .sp-tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px;} .sp-tile{text-align:left; background:var(--surface); border:1px solid var(--border-soft); border-radius:16px; padding:12px 16px; cursor:pointer; font:inherit; color:var(--ink); box-shadow:var(--shadow-1); transition:transform .15s, border-color .15s;} .sp-tile:hover{transform:translateY(-1px); border-color:var(--border);} .sp-tile span{display:block; color:var(--muted); font-size:12.5px;} .sp-tile b{display:block; font-family:var(--font-display); font-size:24px; margin:2px 0;} .sp-tile b small{font-size:14px; color:var(--muted-2);} .sp-tile > small{color:var(--muted-2); font-size:11.5px;} .sp-tile.on{border-color:var(--ink); box-shadow:0 0 0 1px var(--ink);} .sp-tile.hot b{color:var(--accent);} .sp-tile.hot.on{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); background:var(--accent-tint);}
 #view-spareplan > .mbc-bar{margin-bottom:10px; gap:8px;} .sp-sel{font:inherit; font-size:12.5px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink);} .sp-q{width:170px;} .sp-chk{display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--muted);}
 .sp-bulk{position:sticky; top:0; z-index:7; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 12px; margin-bottom:10px; border-radius:999px; background:var(--ink); color:var(--surface); font-size:12.5px;} .sp-bulk b{margin:0 6px 0 4px;}
+/* ===== 작업지도서 관리 애니메이션 (화면 들어올 때·묶어 보기 바꿀 때만 재생 — 상태 바꿀 때는 안 움직임) ===== */
+@keyframes spUp{from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:none;}}
+@keyframes spGrow{from{transform:scaleX(0); opacity:.3;} to{transform:scaleX(1); opacity:1;}}
+@keyframes spPop{0%{opacity:0; transform:scale(.4);} 70%{transform:scale(1.25);} 100%{opacity:1; transform:scale(1);}}
+@keyframes spSlide{from{opacity:0; transform:translateX(-18px);} to{opacity:1; transform:none;}}
+@keyframes spDrop{from{opacity:0; transform:translateY(-12px) scale(.97);} to{opacity:1; transform:none;}}
+@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,61,.55);} 50%{box-shadow:0 0 0 6px rgba(255,107,61,0);}}
+@keyframes spNow{0%,100%{opacity:.55; box-shadow:0 0 0 0 rgba(255,107,61,0);} 50%{opacity:1; box-shadow:0 0 10px 2px rgba(255,107,61,.6);}}
+@keyframes spShine{from{background-position:-200% 0;} to{background-position:200% 0;}}
+@keyframes spFlash{0%{background:color-mix(in srgb, var(--accent) 22%, var(--surface));} 100%{background:transparent;}}
+.sp-anim .sp-tile{animation:spUp .55s cubic-bezier(.2,.8,.2,1.2) both;}
+.sp-anim .sp-tile:nth-child(2){animation-delay:.07s;} .sp-anim .sp-tile:nth-child(3){animation-delay:.14s;} .sp-anim .sp-tile:nth-child(4){animation-delay:.21s;}
+.sp-anim .mbc-bar, .sp-anim .sp-legend{animation:spDrop .5s .15s ease-out both;}
+.sp-anim .sp-t tbody tr{animation:spSlide .45s calc(.25s + var(--i, 0) * 22ms) ease-out both;}
+.sp-anim .sp-bar{transform-origin:left center; animation:spGrow .7s calc(.35s + var(--i, 0) * 22ms) cubic-bezier(.2,.8,.2,1) both;}
+.sp-anim .sp-mk{animation:spPop .45s calc(.75s + var(--i, 0) * 22ms) both;}
+.sp-anim .sp-gh td{animation:spDrop .4s ease-out both;}
+.sp-tile{transition:transform .25s cubic-bezier(.2,.8,.2,1.4), box-shadow .25s;}
+.sp-tile:hover{transform:translateY(-4px) scale(1.02); box-shadow:var(--shadow-2);}
+.sp-tile.hot b{background:linear-gradient(90deg, var(--accent), #ffb347, var(--accent)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:spShine 3s linear infinite;}
+.sp-d{animation:spPulse 1.8s ease-in-out infinite;}
+.sp-now{animation:spNow 2.4s ease-in-out infinite;}
+.sp-bar{transition:filter .2s, transform .2s;}
+.sp-t tbody tr:hover .sp-bar{filter:brightness(1.08) saturate(1.2); transform:scaleY(1.35);}
+.sp-t tbody tr{transition:background .2s;}
+.sp-st, .sp-act, .sp-del, .sp-x{transition:transform .18s cubic-bezier(.2,.8,.2,1.6), background .18s, color .18s, box-shadow .18s;}
+.sp-st:hover, .sp-act:hover, .sp-del:hover{transform:translateY(-1px) scale(1.06);}
+.sp-st:active, .sp-act:active, .sp-del:active{transform:scale(.94);}
+.sp-bulk{animation:spDrop .35s cubic-bezier(.2,.8,.2,1.3) both;}
+.sp-add{animation:spDrop .35s ease-out both;}
+.sp-pop{animation:spPop .28s cubic-bezier(.2,.8,.2,1.2) both; transform-origin:top left;}
+.sp-flash{animation:spFlash 1.1s ease-out;}
+@media (prefers-reduced-motion: reduce){ #view-spareplan *, .sp-pop{animation:none !important; transition:none !important;} }
+
+.sp-m i{font-style:normal;}
+.sp-by{display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--muted);}
+.sp-gh td{background:color-mix(in srgb, var(--ink) 7%, var(--surface)) !important; padding:7px 12px; font-size:13px; border-top:2px solid var(--border);}
+.sp-gh small{margin-left:8px; color:var(--muted); font-size:11.5px;}
 .sp-more{margin-left:4px; padding:0 5px; border-radius:999px; background:var(--border-soft); color:var(--muted); font-size:10.5px;}
 .sp-bulk .sp-del{background:#e5484d; color:#fff; border:0; border-radius:999px; padding:4px 12px; font:inherit; font-size:12px; cursor:pointer;} .sp-bulk .sp-st{background:var(--surface);} .sp-x{margin-left:auto; background:transparent; border:0; color:inherit; opacity:.75; cursor:pointer; font:inherit; font-size:12px;}
 .sp-st{--c:#8a847a; font:inherit; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; border:1px solid color-mix(in srgb, var(--c) 45%, transparent); background:transparent; color:var(--c); cursor:pointer; white-space:nowrap;} .sp-st.on{background:color-mix(in srgb, var(--c) 14%, var(--surface));} .sp-st:hover{background:color-mix(in srgb, var(--c) 22%, var(--surface));} .sp-st:disabled{cursor:default;} .sp-bulk .sp-st.on{background:var(--c); color:#fff; border-color:var(--c);}
@@ -4684,7 +4722,7 @@ function blRows_(){ // 거른 줄(기간 + 열 검색), 일시순
    엑셀을 다시 올려도 wi_ 문서·spareplan/manual(보드에서 직접 추가한 품목)은 건드리지 않음. 생관팀 분류 = A열에 spare가 들어간 줄의 spare 뒷글자. 긴급 = 생산완료 아님 + 작업지도서 완료 아님 + Start가 오늘+N일 이내이고 End가 아직 안 지남. */
 const SP_ST_ = ['없음','작성중','검토중','완료','개정필요'], SP_STC_ = {'없음':'#8a847a','작성중':'#d08a12','검토중':'#2f7fd8','완료':'#1baf7a','개정필요':'#e34948'};
 const SP_MESC_ = m=> m==='하달됨' ? 'var(--bento-sky)' : /시작|1차완료/.test(m) ? 'var(--accent)' : m==='생산완료됨' ? 'var(--bento-lime)' : 'color-mix(in srgb, var(--muted-2) 45%, transparent)';
-const SP_ = {plan:null, wi:{}, err:'', busy:false, sel:new Set(), f:{g:'', p:'', m:'', w:'', q:'', done:false, urg:false}, days: +localStorage.getItem('ppe_sp_days_v1') || 14};
+const SP_ = {plan:null, wi:{}, err:'', busy:false, sel:new Set(), f:{g:'', p:'', m:'', w:'', q:'', done:false, urg:false}, days: +localStorage.getItem('ppe_sp_days_v1') || 14, by: localStorage.getItem('ppe_sp_by_v1') || ''};
 const spKey_ = m=> 'wi_' + String(m).replace(/[\/\s.#$\[\]]/g, '_').slice(0, 140); // ponytail: 특수문자만 다른 Model은 같은 문서가 됨(드묾)
 const spToday_ = ()=>{ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const spDiff_ = (a, b)=> Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
@@ -4733,22 +4771,22 @@ async function spUpload_(file){
 async function spSetWi_(model, patch){
   const o = SP_.wi[model] || {}, id = o.id || spKey_(model);
   const v = {model, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', ...patch, by: currentUserLabel(), at: Date.now()};
-  if(patch.status === '완료' && !v.done) v.done = spToday_();
-  try{ await fbCol_('spareplan').doc(id).set(v); SP_.wi[model] = {...v, id}; }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); }
+  if(patch.status === '완료' && o.status !== '완료') v.done = spToday_();
+  try{ await fbCol_('spareplan').doc(id).set(v); SP_.wi[model] = {...v, id}; SP_.flash = new Set([model]); }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); }
   spDraw_();
 }
 async function spSetMany_(models, patch){
   if(!models.length) return;
   const show = models.slice(0, 12).join(', ') + (models.length > 12 ? ' 외 ' + (models.length - 12) + '개' : '');
   const status = patch.status, what = status ? '작업지도서를 [' + status + ']로' : 'MODEL을 [' + (patch.grp || '미지정') + ']로';
-  if(!confirm(models.length + '개 품번의 ' + what + ' 바꿀까요?\n\n' + show + (status === '완료' ? '\n\n완료일이 비어 있으면 오늘(' + spToday_() + ')로 넣습니다.' : ''))) return;
+  if(!confirm(models.length + '개 품번의 ' + what + ' 바꿀까요?\n\n' + show + (status === '완료' ? '\n\n완료일은 오늘(' + spToday_() + ')로 넣습니다. (이미 완료인 품번은 그대로)' : ''))) return;
   const by = currentUserLabel(), at = Date.now(), T = spToday_(), out = [];
   try{
     for(let i = 0; i < models.length; i += 400){ const b = FB.db.batch();
-      models.slice(i, i + 400).forEach(m=>{ const o = SP_.wi[m] || {}, id = o.id || spKey_(m), v = {model: m, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', ...patch, by, at}; if(status === '완료' && !v.done) v.done = T; b.set(fbCol_('spareplan').doc(id), v); out.push([m, {...v, id}]); });
+      models.slice(i, i + 400).forEach(m=>{ const o = SP_.wi[m] || {}, id = o.id || spKey_(m), v = {model: m, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', ...patch, by, at}; if(status === '완료' && o.status !== '완료') v.done = T; b.set(fbCol_('spareplan').doc(id), v); out.push([m, {...v, id}]); });
       await b.commit(); }
   }catch(e){ alert('일부를 저장하지 못했어요: ' + (e.message || e)); }
-  out.forEach(([m, v])=> SP_.wi[m] = v); SP_.sel.clear(); spDraw_();
+  out.forEach(([m, v])=> SP_.wi[m] = v); SP_.flash = new Set(out.map(x=> x[0])); SP_.sel.clear(); spDraw_();
 }
 function spPick_(btn){
   document.querySelectorAll('.sp-pop').forEach(p=> p.remove());
@@ -4844,7 +4882,7 @@ function spManForm_(){
 async function renderSparePlan(){
   const el = document.getElementById('view-spareplan'); if(!el) return;
   if(SP_.plan == null && !SP_.busy && !SP_.err){ el.innerHTML = '<div class="dash-note">불러오는 중…</div>'; await spLoad_(); if(currentView !== 'spareplan') return; }
-  spDraw_();
+  SP_.anim = 1; spDraw_();
 }
 function spDraw_(){
   const el = document.getElementById('view-spareplan'); if(!el || currentView !== 'spareplan') return;
@@ -4867,25 +4905,28 @@ function spDraw_(){
   const wk = d=>{ const x = new Date(Date.parse(d)); x.setUTCDate(x.getUTCDate() + 3 - (x.getUTCDay() + 6) % 7); const y = new Date(Date.UTC(x.getUTCFullYear(), 0, 4)); return 1 + Math.round(((x - y) / 864e5 - 3 + (y.getUTCDay() + 6) % 7) / 7); };
   let head = ''; for(let i = 0; i < nd; i += 7){ const d = spAdd_(t0, i); head += '<span class="sp-wk" style="left:' + i * PX + 'px;width:' + 7 * PX + 'px">W' + wk(d) + ' <small>' + d.slice(5).replace('-', '/') + '</small></span>'; }
   const xOf = d=> spDiff_(d, t0) * PX, tx = xOf(T);
-  const rowsHtml = list.map(r=>{
+  // 묶어 보기: MODEL / 생관팀 분류별로 나눠 보여줌(묶음 안은 긴급·Start 순 그대로, 미지정·Spare 아님은 맨 뒤)
+  const gKey = SP_.by === 'p' ? r=> grpOf(r.model) : SP_.by === 'g' ? r=> spCat_(r.g) || '(Spare 아님)' : null, gCnt = new Map();
+  if(gKey){ const kk = k=> (k === '미지정' || k === '(Spare 아님)' ? '\uffff' : '') + k; list.forEach(r=> gCnt.set(gKey(r), (gCnt.get(gKey(r)) || 0) + 1)); list.sort((a, b)=> kk(gKey(a)).localeCompare(kk(gKey(b)))); }
+  const rowsHtml = list.map((r, i)=> (gKey && (i === 0 || gKey(list[i - 1]) !== gKey(r)) ? '<tr class="sp-gh"><td class="sp-l"><b>' + esc(gKey(r)) + '</b><small>' + gCnt.get(gKey(r)) + '개 품번</small></td><td></td></tr>' : '') + (()=>{
     const w = wiOf(r.model), u = urg(r), dd = r.start ? spDiff_(r.start, T) : null, M = esc(r.model);
     let bar = '';
     if(r.start){ const e = r.end && r.end >= r.start ? r.end : r.start, L = Math.max(0, xOf(r.start)), R = Math.min(W, xOf(e) + PX);
       if(R > 0 && L < W) bar = '<div class="sp-bar" style="left:' + L + 'px;width:' + Math.max(R - L, 6) + 'px;background:' + SP_MESC_(r.mes) + '"></div>'; }
     const mk = (d, cls, ch)=> d && xOf(d) >= 0 && xOf(d) < W ? '<span class="sp-mk ' + cls + '" style="left:' + (xOf(d) - 4) + 'px">' + ch + '</span>' : '';
     const tip = [r.model, r.desc, 'Order ' + r.order + ' · ' + r.qty + '개', 'Start ' + (r.start || '-') + ' → End ' + (r.end || '-'), 'Required ' + (r.req || '-') + ' · 출하요청 ' + (r.ship || '-'), 'MES ' + (r.mes || '미하달'), r.dest && '출하처 ' + r.dest, r.note && '비고 ' + r.note].filter(Boolean).join('\n');
-    return '<tr class="' + (u ? 'sp-urg' : '') + (S.has(r.model) ? ' sp-on' : '') + '"><td class="sp-l">'
+    return '<tr class="' + (u ? 'sp-urg' : '') + (S.has(r.model) ? ' sp-on' : '') + (SP_.flash && SP_.flash.has(r.model) ? ' sp-flash' : '') + '" style="--i:' + Math.min(i, 30) + '"><td class="sp-l">'
       + '<span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" data-ck="' + M + '"' + (S.has(r.model) ? ' checked' : '') + '>') + '</span>'
       + '<span class="sp-c" style="width:58px">' + (u ? '<b class="sp-d">' + (dd < 0 ? '진행중' : dd === 0 ? '오늘' : 'D-' + dd) + '</b>' : '') + '</span>'
-      + '<span class="sp-c sp-m" style="width:180px" title="' + esc(r.model + ' ' + r.desc) + '"><b>' + M + '</b><small>' + esc(r.desc) + '</small></span>'
+      + '<span class="sp-c sp-m" style="width:180px" title="' + esc(r.model + ' ' + r.desc) + '"><b>' + M + (r.man ? ' <i class="sp-man">수동</i>' + (ro ? '' : '<button type="button" class="sp-mdel" data-mdel="' + esc(r.id) + '" title="직접 추가한 품목 지우기">✕</button>') : '') + (r.more ? ' <i class="sp-more" title="같은 품번의 다음 계획 ' + r.more + '건은 숨김">+' + r.more + '</i>' : '') + '</b><small>' + esc(r.desc) + '</small></span>'
       + '<span class="sp-c sp-cat" style="width:96px" title="' + esc(r.g) + '">' + (spCat_(r.g) ? esc(spCat_(r.g)) : '<i>Spare 아님</i>') + '</span>'
-      + '<span class="sp-c sp-num" style="width:82px">' + (r.man ? '<b class="sp-man">수동</b>' + (ro ? '' : '<button type="button" class="sp-mdel" data-mdel="' + esc(r.id) + '" title="직접 추가한 품목 지우기">✕</button>') : esc(r.order.replace(/^0+/, ''))) + (r.more ? ' <small class="sp-more" title="같은 품번의 다음 계획 ' + r.more + '건은 숨김">+' + r.more + '</small>' : '') + '</span><span class="sp-c sp-num" style="width:40px;text-align:right">' + r.qty + '</span>'
+      + '<span class="sp-c sp-num" style="width:40px;text-align:right">' + r.qty + '</span>'
       + '<span class="sp-c" style="width:104px"><select class="sp-in sp-grp' + (w.grp ? '' : ' none') + '" data-wi="' + M + '" data-k="grp"' + (ro ? ' disabled' : '') + '><option value="">MODEL 지정</option>' + [...new Set(GR.concat(w.grp ? [w.grp] : []))].map(g=> '<option' + (w.grp === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></span>'
       + '<span class="sp-c" style="width:92px"><button type="button" class="sp-st on" style="--c:' + SP_STC_[w.status] + '"' + (ro ? ' disabled' : ' data-pick="' + M + '"') + '>' + w.status + (ro ? '' : ' ▾') + '</button></span>'
       + '<span class="sp-c" style="width:122px"><input type="date" class="sp-in" data-wi="' + M + '" data-k="done" value="' + esc(w.done) + '"' + (ro ? ' disabled' : '') + '></span>'
       + '<span class="sp-c" style="width:130px"><input class="sp-in" data-wi="' + M + '" data-k="memo" value="' + esc(w.memo) + '" placeholder="메모"' + (ro ? ' disabled' : '') + ' title="' + esc(w.memo) + '"></span></td>'
       + '<td class="sp-tl" title="' + esc(tip) + '"><div style="width:' + W + 'px">' + bar + mk(r.req, 'sp-req', '◆') + mk(r.ship, 'sp-ship', '▲') + (tx >= 0 && tx < W ? '<i class="sp-now" style="left:' + tx + 'px"></i>' : '') + '</div></td></tr>';
-  }).join('');
+  })()).join('');
   const tile = (k, label, n, sub, on)=> '<button type="button" class="sp-tile' + (on ? ' on' : '') + (k === 'urg' ? ' hot' : '') + '" data-tile="' + k + '"><span>' + label + '</span><b>' + n + '</b><small>' + sub + '</small></button>';
   const bulk = S.size ? '<div class="sp-bulk"><b>' + S.size + '개 품번 선택</b>' + SP_ST_.map(s=> '<button type="button" class="sp-st' + (s === '완료' ? ' on' : '') + '" data-bulk="' + s + '" style="--c:' + SP_STC_[s] + '">' + (s === '완료' ? '✓ 일괄 완료' : s) + '</button>').join('') + '<select class="sp-sel" id="spBulkGrp"><option value="">MODEL 일괄 지정…</option>' + GR.map(g=> '<option>' + esc(g) + '</option>').join('') + '<option value="-">(MODEL 지우기)</option></select>' + '<button type="button" class="sp-x" id="spClr">선택 해제</button><button type="button" class="sp-del" id="spDel">🗑 선택 삭제</button></div>' : '';
   el.innerHTML = '<div class="sp-tiles">'
@@ -4898,15 +4939,19 @@ function spDraw_(){
     + '<input class="sp-sel sp-q" data-f="q" value="' + esc(F.q) + '" placeholder="🔍 품번·Order 찾기">'
     + sel('p', 'MODEL', GR.concat(['미지정'])) + sel('g', '생관팀 분류', [...new Set(all.map(r=> spCat_(r.g)).filter(Boolean))].sort().concat(['(Spare 아님)'])) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_)
     + '<label class="sp-chk"><input type="checkbox" data-f="done"' + (F.done ? ' checked' : '') + '> 생산완료 보기</label>'
+    + '<span class="sp-by">묶어 보기' + [['', '없음'], ['p', 'MODEL별'], ['g', '생관팀 분류별']].map(([k, l])=> '<button type="button" class="sp-st' + (SP_.by === k ? ' on' : '') + '" data-by="' + k + '" style="--c:var(--ink)">' + l + '</button>').join('') + '</span>'
     + '<label class="sp-chk">긴급 기준 <select class="sp-sel" id="spDays">' + [7, 14, 21, 30].map(n=> '<option value="' + n + '"' + (SP_.days === n ? ' selected' : '') + '>' + n + '일</option>').join('') + '</select></label>'
     + '<span class="mbc-right">' + (SP_.err ? '<b style="color:#e34948">' + esc(SP_.err) + '</b>' : P.at ? '마지막 올림 ' + esc(new Date(P.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' · ' + esc(P.by || '') : '아직 올린 엑셀이 없어요') + '</span></div>'
     + (SP_.addOpen && !ro ? '<div class="sp-add"><b>품목 직접 추가</b><input class="sp-sel" id="spAddModel" placeholder="품번 *"><input class="sp-sel" id="spAddDesc" placeholder="Description" style="width:200px"><input class="sp-sel" id="spAddCat" placeholder="생관팀 분류 (예: Gateway)"><input class="sp-sel" id="spAddOrder" placeholder="Order (없으면 비움)"><input class="sp-sel" id="spAddQty" type="number" min="0" placeholder="수량" style="width:80px">'
       + '<label>Start *<input class="sp-sel" id="spAddStart" type="date"></label><label>End<input class="sp-sel" id="spAddEnd" type="date"></label><label>Required<input class="sp-sel" id="spAddReq" type="date"></label><label>출하요청<input class="sp-sel" id="spAddShip" type="date"></label>'
       + '<button type="button" class="btn" id="spAddSave">추가</button><button type="button" class="sp-x" id="spAddCancel" style="color:var(--muted)">닫기</button><span id="spAddErr" class="sp-err"></span></div>' : '')
     + bulk
-    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:82px">Order</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
+    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
       + '<div class="sp-legend"><span><i style="background:' + SP_MESC_('') + '"></i>미하달·임시저장</span><span><i style="background:var(--bento-sky)"></i>하달됨</span><span><i style="background:var(--accent)"></i>시작·1차완료</span><span><i style="background:var(--bento-lime)"></i>생산완료</span><span>◆ Required Date</span><span>▲ 출하요청일</span><span>┆ 오늘</span><span class="sp-lg-r">긴급 = 생산완료 아님 · 작업지도서 완료 아님 · Start가 ' + SP_.days + '일 이내 · End 안 지남</span></div>'
       : '<div class="dash-note">엑셀 올리기로 Spare 생산계획(.xlsx)을 올리면 간트차트가 나타납니다.</div>');
+  SP_.flash = null;
+  if(SP_.anim){ SP_.anim = 0; el.classList.remove('sp-anim'); void el.offsetWidth; el.classList.add('sp-anim'); clearTimeout(SP_.animT); SP_.animT = setTimeout(()=> el.classList.remove('sp-anim'), 2200);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) el.querySelectorAll('.sp-tile b').forEach(b=>{ const t = b.firstChild, n = t && t.nodeType === 3 ? +t.nodeValue : 0; if(!(n > 0)) return; const s = performance.now(), f = now=>{ const p = Math.min(1, (now - s) / 800); t.nodeValue = Math.round(n * (1 - Math.pow(1 - p, 3))); if(p < 1) requestAnimationFrame(f); }; t.nodeValue = 0; requestAnimationFrame(f); }); }
   const on = (id, fn)=>{ const n = el.querySelector(id); if(n) n.onclick = fn; };
   on('#spAddBtn', ()=>{ SP_.addOpen = !SP_.addOpen; spDraw_(); const m = el.querySelector('#spAddModel'); if(m) m.focus(); });
   on('#spAddSave', spManForm_); on('#spAddCancel', ()=>{ SP_.addOpen = false; spDraw_(); }); on('#spTpl', spGrpTemplate_);
@@ -4923,6 +4968,7 @@ function spDraw_(){
   const ca = el.querySelector('#spAll'); if(ca) ca.onchange = ()=>{ visM.forEach(m=> ca.checked ? S.add(m) : S.delete(m)); spDraw_(); };
   el.querySelectorAll('[data-bulk]').forEach(b=> b.onclick = ()=> spSetMany_([...S], {status: b.dataset.bulk}));
   const bg = el.querySelector('#spBulkGrp'); if(bg) bg.onchange = ()=>{ const v = bg.value; if(v) spSetMany_([...S], {grp: v === '-' ? '' : v}); bg.value = ''; };
+  el.querySelectorAll('[data-by]').forEach(b=> b.onclick = ()=>{ SP_.by = b.dataset.by; SP_.anim = 1; try{ localStorage.setItem('ppe_sp_by_v1', SP_.by); }catch(_){} spDraw_(); });
   const cl = el.querySelector('#spClr'); if(cl) cl.onclick = ()=>{ S.clear(); spDraw_(); };
   const dl = el.querySelector('#spDel'); if(dl) dl.onclick = ()=> spDelSel_([...S]);
   const sc = el.querySelector('.sp-scroll'); if(sc && !SP_.scrolled){ SP_.scrolled = 1; sc.scrollLeft = Math.max(0, tx - 160); } else if(sc && SP_.sl != null) sc.scrollLeft = SP_.sl;
