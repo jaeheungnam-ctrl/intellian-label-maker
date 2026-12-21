@@ -4726,7 +4726,7 @@ function spDraw_(){
   const wiOf = m=> SP_.wi[m] || {status: '없음', done: '', memo: ''};
   const urg = r=> r.mes !== '생산완료됨' && wiOf(r.model).status !== '완료' && r.start && spDiff_(r.start, T) <= SP_.days && (r.end || r.start) >= T;
   const opts = k=> [...new Set(all.map(r=> r[k]).filter(Boolean))].sort();
-  const base = all.filter(r=> (F.done || r.mes !== '생산완료됨') && (!F.g || r.g === F.g) && (!F.k || r.kit === F.k) && (!F.m || (r.mes || '미하달') === F.m) && (!F.w || wiOf(r.model).status === F.w)
+  const base = all.filter(r=> (F.done || r.mes !== '생산완료됨') && (!F.g || r.g === F.g) && (!F.m || (r.mes || '미하달') === F.m) && (!F.w || wiOf(r.model).status === F.w)
     && (!F.q || (r.model + ' ' + r.order + ' ' + r.desc).toLowerCase().includes(F.q.toLowerCase())));
   const nUrg = base.filter(urg).length, list = (F.urg ? base.filter(urg) : base).slice().sort((a, b)=> (urg(b) - urg(a)) || (a.start || '9999').localeCompare(b.start || '9999') || a.model.localeCompare(b.model));
   const sel = (k, label, vals)=> '<select data-f="' + k + '"><option value="">' + label + ': 전체</option>' + vals.map(v=> '<option' + (F[k] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
@@ -4741,11 +4741,10 @@ function spDraw_(){
     if(r.start){ const e = r.end && r.end >= r.start ? r.end : r.start, L = Math.max(0, xOf(r.start)), R = Math.min(W, xOf(e) + PX);
       if(R > 0 && L < W) bar = '<div class="sp-bar" style="left:' + L + 'px;width:' + Math.max(R - L, 3) + 'px;background:' + SP_MESC_(r.mes) + '"></div>'; }
     const mk = (d, cls, ch)=> d && xOf(d) >= 0 && xOf(d) < W ? '<span class="sp-mk ' + cls + '" style="left:' + (xOf(d) - 4) + 'px">' + ch + '</span>' : '';
-    const tip = [r.model, r.desc, 'Order ' + r.order + ' · ' + r.qty + '개', 'Start ' + (r.start || '-') + ' → End ' + (r.end || '-'), 'Required ' + (r.req || '-') + ' · 출하요청 ' + (r.ship || '-'), 'MES ' + (r.mes || '미하달') + ' · kitting ' + (r.kit || '-'), r.dest && '출하처 ' + r.dest, r.note && '비고 ' + r.note].filter(Boolean).join('\n');
+    const tip = [r.model, r.desc, 'Order ' + r.order + ' · ' + r.qty + '개', 'Start ' + (r.start || '-') + ' → End ' + (r.end || '-'), 'Required ' + (r.req || '-') + ' · 출하요청 ' + (r.ship || '-'), 'MES ' + (r.mes || '미하달') + '', r.dest && '출하처 ' + r.dest, r.note && '비고 ' + r.note].filter(Boolean).join('\n');
     return '<tr' + (u ? ' class="sp-urg"' : '') + '><td class="sp-l"><span class="sp-c" style="width:54px">' + (u ? '<b class="sp-d">' + (dd < 0 ? '시작+' + -dd : 'D-' + dd) + '</b>' : '') + '</span>'
       + '<span class="sp-c sp-m" style="width:170px" title="' + esc(r.model + ' ' + r.desc) + '"><b>' + esc(r.model) + '</b><small>' + esc(r.desc) + '</small></span>'
       + '<span class="sp-c" style="width:80px">' + esc(r.order.replace(/^0+/, '')) + '</span><span class="sp-c" style="width:38px;text-align:right">' + r.qty + '</span>'
-      + '<span class="sp-c" style="width:62px">' + esc(r.kit) + '</span>'
       + '<span class="sp-c" style="width:86px"><select data-wi="' + esc(r.model) + '" data-k="status" style="color:' + SP_STC_[w.status] + '"' + (ro ? ' disabled' : '') + '>' + SP_ST_.map(s=> '<option' + (w.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></span>'
       + '<span class="sp-c" style="width:118px"><input type="date" data-wi="' + esc(r.model) + '" data-k="done" value="' + esc(w.done) + '"' + (ro ? ' disabled' : '') + '></span>'
       + '<span class="sp-c" style="width:120px"><input data-wi="' + esc(r.model) + '" data-k="memo" value="' + esc(w.memo) + '" placeholder="메모"' + (ro ? ' disabled' : '') + ' title="' + esc(w.memo) + '"></span></td>'
@@ -4753,14 +4752,14 @@ function spDraw_(){
   }).join('');
   el.innerHTML = '<div class="mbc-bar sp-bar0">'
     + (ro ? '' : '<label class="btn" style="cursor:pointer">⬆ 엑셀 올리기<input type="file" id="spFile" accept=".xlsx,.xlsm,.xls" hidden></label>')
-    + sel('g', '그룹', opts('g')) + sel('k', 'kitting', opts('kit')) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_)
+    + sel('g', '그룹', opts('g')) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_)
     + '<input data-f="q" value="' + esc(F.q) + '" placeholder="Model·Order 찾기" style="width:150px">'
     + '<label class="sp-chk"><input type="checkbox" data-f="done"' + (F.done ? ' checked' : '') + '> 생산완료 보기</label>'
     + '<button type="button" class="sp-uchip' + (F.urg ? ' on' : '') + '" id="spUrg">🚨 작업지도서 긴급 ' + nUrg + '</button>'
     + '<label class="sp-chk">생산 시작 <select id="spDays">' + [7, 14, 21, 30].map(n=> '<option' + (SP_.days === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>일 이내</label>'
     + '<span class="sp-info">' + (SP_.err ? '<b style="color:#e34948">' + esc(SP_.err) + '</b>' : P.at ? '마지막 올림 ' + esc(new Date(P.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' · ' + esc(P.by || '') + ' · ' + list.length + '/' + all.length + '건' : '아직 올린 엑셀이 없어요') + '</span></div>'
     + '<div class="sp-legend"><span><i style="background:#B3B3B3"></i>미하달·임시저장</span><span><i style="background:#378ADD"></i>하달됨</span><span><i style="background:#EF9F27"></i>시작·1차완료</span><span><i style="background:#97C459"></i>생산완료</span><span>◆ Required Date</span><span style="color:#e34948">▲ 출하요청일</span><span style="color:#e34948">┆ 오늘</span><span>긴급 = 생산완료 아님 · 작업지도서 완료 아님 · Start가 ' + SP_.days + '일 이내 · End 안 지남</span></div>'
-    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:54px">긴급</span><span class="sp-c" style="width:170px">Model</span><span class="sp-c" style="width:80px">Order</span><span class="sp-c" style="width:38px">수량</span><span class="sp-c" style="width:62px">kitting</span><span class="sp-c" style="width:86px">작업지도서</span><span class="sp-c" style="width:118px">완료일</span><span class="sp-c" style="width:120px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>' : '<div class="dash-note">엑셀 올리기로 Spare 생산계획(.xlsx)을 올리면 간트차트가 나타납니다.</div>');
+    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:54px">긴급</span><span class="sp-c" style="width:170px">Model</span><span class="sp-c" style="width:80px">Order</span><span class="sp-c" style="width:38px">수량</span><span class="sp-c" style="width:86px">작업지도서</span><span class="sp-c" style="width:118px">완료일</span><span class="sp-c" style="width:120px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>' : '<div class="dash-note">엑셀 올리기로 Spare 생산계획(.xlsx)을 올리면 간트차트가 나타납니다.</div>');
   const f = el.querySelector('#spFile'); if(f) f.onchange = ()=>{ const x = f.files[0]; f.value = ''; if(x) spUpload_(x); };
   el.querySelectorAll('[data-f]').forEach(c=>{ const k = c.dataset.f; c.addEventListener(k === 'q' ? 'input' : 'change', ()=>{ F[k] = c.type === 'checkbox' ? c.checked : c.value; if(k === 'q'){ clearTimeout(SP_.qt); SP_.qt = setTimeout(()=>{ spDraw_(); const q = el.querySelector('[data-f="q"]'); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } else spDraw_(); }); });
   el.querySelector('#spUrg').onclick = ()=>{ F.urg = !F.urg; spDraw_(); };
