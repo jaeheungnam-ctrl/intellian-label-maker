@@ -1004,6 +1004,7 @@ body:has(#mbcFull) .mbc-live:not(.mbc-full-in){display:none;}
 @media (prefers-reduced-motion: reduce){ #view-spareplan *, .sp-pop{animation:none !important; transition:none !important;} }
 
 .sp-m i{font-style:normal;}
+.sp-hist b{color:var(--ink);} .sp-hist i{font-style:normal; font-size:10.5px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:0 6px;}
 .sp-by{display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--muted);}
 .sp-gh td{background:color-mix(in srgb, var(--ink) 7%, var(--surface)) !important; padding:7px 12px; font-size:13px; border-top:2px solid var(--border);}
 .sp-gh small{margin-left:8px; color:var(--muted); font-size:11.5px;}
@@ -4752,7 +4753,7 @@ function spParse_(wb){
 async function spLoad_(){
   SP_.busy = true; SP_.err = '';
   try{ const snap = await fbCol_('spareplan').get(); SP_.plan = {rows: []}; SP_.wi = {}; SP_.man = [];
-    snap.docs.forEach(d=>{ const x = d.data(); if(d.id === 'plan') SP_.plan = x; else if(d.id === 'manual') SP_.man = x.rows || []; else if(x.model) SP_.wi[x.model] = {...x, id: d.id}; }); }
+    snap.docs.forEach(d=>{ const x = d.data(); if(d.id === 'plan') SP_.plan = x; else if(d.id === 'manual') SP_.man = x.rows || []; else if(d.id === 'mes') SP_.mes = x; else if(x.model) SP_.wi[x.model] = {...x, id: d.id}; }); }
   catch(e){ SP_.plan = null; SP_.err = /permission/i.test(e.code || e.message || '') ? '서버 규칙(06 Spare 생산계획)이 아직 게시되지 않았어요. Firebase 콘솔에서 규칙을 게시해 주세요.' : (e.message || String(e)); }
   SP_.busy = false;
 }
@@ -4868,6 +4869,28 @@ async function spDelSel_(models){
   }catch(e){ alert('지우지 못했어요: ' + (e.message || e)); return; }
   SP_.sel.clear(); await spLoad_(); spDraw_();
 }
+// MES 생산이력: 품번별 SAP 작지 수와 그중 생산완료 수(최근 2년 + 앞으로 2달). 버튼 누를 때 MES를 150일씩 나눠 받아 spareplan/mes 문서 1개에 저장
+async function spMesSync_(){
+  if(SP_.mesBusy) return;
+  const key = await fetchMesApiKey();
+  if(!key){ alert(key === null ? 'MES 키를 받지 못했어요. 잠시 후 다시 눌러 주세요.' : 'MES API 키가 설정되어 있지 않아요.'); return; }
+  const want = new Set(spAll_().map(r=> r.model)), T = spToday_(), from = spAdd_(T, -730), to = spAdd_(T, 60), ord = {};
+  try{
+    for(let s = from; s <= to; s = spAdd_(s, 150)){
+      const e = spAdd_(s, 149) < to ? spAdd_(s, 149) : to;
+      SP_.mesBusy = Math.round(spDiff_(s, from) / spDiff_(to, from) * 100) + '%'; spDraw_();
+      const res = await fetch(MES_API_BASE.prod + '?' + new URLSearchParams({apiKey: key, FRomRQDate: s, ToRQDate: e}), {signal: AbortSignal.timeout(180000)});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json(); if(d.result !== true) throw new Error(d.message || 'MES 조회 실패');
+      (d.list || []).forEach(r=>{ const m = String(r.MNumber || '').trim(), o = normMesOrderNo(r.PPOrderAX); if(!o || !want.has(m)) return;
+        const x = ord[m] || (ord[m] = {}), done = /생산\s*완료/.test(r.PPProgressName || ''); x[o] = (o in x ? x[o] : true) && done; });  // 한 SAP 작지에 MES 작지가 여럿이면 전부 생산완료여야 완료
+    }
+  }catch(e){ SP_.mesBusy = ''; spDraw_(); alert('MES 조회 실패: ' + (e.message || e) + '\n사내망(VPN)에 연결되어 있는지 확인해 주세요.'); return; }
+  const m = {}; Object.entries(ord).forEach(([k, x])=>{ const v = Object.values(x); m[k] = [v.length, v.filter(Boolean).length]; });
+  const doc = {m, from, to, at: Date.now(), by: currentUserLabel()};
+  try{ await fbCol_('spareplan').doc('mes').set(doc); SP_.mes = doc; }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); }
+  SP_.mesBusy = ''; SP_.anim = 1; spDraw_();
+}
 async function spManSave_(list){
   try{ await fbCol_('spareplan').doc('manual').set({rows: list, by: currentUserLabel(), at: Date.now()}); SP_.man = list; }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); }
   spDraw_();
@@ -4920,7 +4943,7 @@ function spDraw_(){
       + '<span class="sp-c" style="width:58px">' + (u ? '<b class="sp-d">' + (dd < 0 ? '진행중' : dd === 0 ? '오늘' : 'D-' + dd) + '</b>' : '') + '</span>'
       + '<span class="sp-c sp-m" style="width:180px" title="' + esc(r.model + ' ' + r.desc) + '"><b>' + M + (r.man ? ' <i class="sp-man">수동</i>' + (ro ? '' : '<button type="button" class="sp-mdel" data-mdel="' + esc(r.id) + '" title="직접 추가한 품목 지우기">✕</button>') : '') + (r.more ? ' <i class="sp-more" title="같은 품번의 다음 계획 ' + r.more + '건은 숨김">+' + r.more + '</i>' : '') + '</b><small>' + esc(r.desc) + '</small></span>'
       + '<span class="sp-c sp-cat" style="width:96px" title="' + esc(r.g) + '">' + (spCat_(r.g) ? esc(spCat_(r.g)) : '<i>Spare 아님</i>') + '</span>'
-      + '<span class="sp-c sp-num" style="width:40px;text-align:right">' + r.qty + '</span>'
+      + '<span class="sp-c sp-num" style="width:40px;text-align:right">' + r.qty + '</span>' + (()=>{ const c = SP_.mes && SP_.mes.m[r.model]; return '<span class="sp-c sp-num sp-hist" style="width:66px;text-align:right"' + (c ? ' title="SAP 작지 ' + c[0] + '건 중 생산완료 ' + c[1] + '건"><b>' + c[1] + '</b>/' + c[0] : (SP_.mes ? ' title="최근 2년 MES 작지 없음"><i>첫 생산</i>' : '>')) + '</span>'; })()
       + '<span class="sp-c" style="width:104px"><select class="sp-in sp-grp' + (w.grp ? '' : ' none') + '" data-wi="' + M + '" data-k="grp"' + (ro ? ' disabled' : '') + '><option value="">MODEL 지정</option>' + [...new Set(GR.concat(w.grp ? [w.grp] : []))].map(g=> '<option' + (w.grp === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></span>'
       + '<span class="sp-c" style="width:92px"><button type="button" class="sp-st on" style="--c:' + SP_STC_[w.status] + '"' + (ro ? ' disabled' : ' data-pick="' + M + '"') + '>' + w.status + (ro ? '' : ' ▾') + '</button></span>'
       + '<span class="sp-c" style="width:122px"><input type="date" class="sp-in" data-wi="' + M + '" data-k="done" value="' + esc(w.done) + '"' + (ro ? ' disabled' : '') + '></span>'
@@ -4935,18 +4958,18 @@ function spDraw_(){
     + tile('none', '작업지도서 없음', mNone, '품번 기준', F.w === '없음')
     + tile('done', '작업지도서 완료', mDone + '<small> / ' + models.length + '</small>', models.length ? Math.round(mDone / models.length * 100) + '% 완료' : '-', F.w === '완료') + '</div>'
     + '<div class="mbc-bar sp-bar0">'
-    + (ro ? '' : '<label class="btn" style="cursor:pointer">⬆ 엑셀 올리기<input type="file" id="spFile" accept=".xlsx,.xlsm,.xls" hidden></label><button type="button" class="sp-sel sp-act" id="spAddBtn">+ 품목 추가</button><button type="button" class="sp-sel sp-act" id="spTpl">⬇ MODEL 양식 받기</button><label class="sp-sel sp-act">⬆ MODEL 양식 올리기<input type="file" id="spGrpFile" accept=".xlsx" hidden></label>')
+    + (ro ? '' : '<label class="btn" style="cursor:pointer">⬆ 엑셀 올리기<input type="file" id="spFile" accept=".xlsx,.xlsm,.xls" hidden></label><button type="button" class="sp-sel sp-act" id="spMes"' + (SP_.mesBusy ? ' disabled' : '') + ' title="MES에서 품번별 SAP 작지 수·완료 수를 다시 받습니다(사내망에서만)">' + (SP_.mesBusy ? '⏳ MES 조회 중 ' + SP_.mesBusy : '🔄 MES 이력 갱신') + '</button><button type="button" class="sp-sel sp-act" id="spAddBtn">+ 품목 추가</button><button type="button" class="sp-sel sp-act" id="spTpl">⬇ MODEL 양식 받기</button><label class="sp-sel sp-act">⬆ MODEL 양식 올리기<input type="file" id="spGrpFile" accept=".xlsx" hidden></label>')
     + '<input class="sp-sel sp-q" data-f="q" value="' + esc(F.q) + '" placeholder="🔍 품번·Order 찾기">'
     + sel('p', 'MODEL', GR.concat(['미지정'])) + sel('g', '생관팀 분류', [...new Set(all.map(r=> spCat_(r.g)).filter(Boolean))].sort().concat(['(Spare 아님)'])) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_)
     + '<label class="sp-chk"><input type="checkbox" data-f="done"' + (F.done ? ' checked' : '') + '> 생산완료 보기</label>'
     + '<span class="sp-by">묶어 보기' + [['', '없음'], ['p', 'MODEL별'], ['g', '생관팀 분류별']].map(([k, l])=> '<button type="button" class="sp-st' + (SP_.by === k ? ' on' : '') + '" data-by="' + k + '" style="--c:var(--ink)">' + l + '</button>').join('') + '</span>'
     + '<label class="sp-chk">긴급 기준 <select class="sp-sel" id="spDays">' + [7, 14, 21, 30].map(n=> '<option value="' + n + '"' + (SP_.days === n ? ' selected' : '') + '>' + n + '일</option>').join('') + '</select></label>'
-    + '<span class="mbc-right">' + (SP_.err ? '<b style="color:#e34948">' + esc(SP_.err) + '</b>' : P.at ? '마지막 올림 ' + esc(new Date(P.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' · ' + esc(P.by || '') : '아직 올린 엑셀이 없어요') + '</span></div>'
+    + '<span class="mbc-right">' + (SP_.err ? '<b style="color:#e34948">' + esc(SP_.err) + '</b>' : P.at ? '마지막 올림 ' + esc(new Date(P.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' · ' + esc(P.by || '') : '아직 올린 엑셀이 없어요') + (SP_.mes ? '<br>MES 이력 ' + esc(new Date(SP_.mes.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' 기준' : '<br>MES 이력 아직 안 받음') + '</span></div>'
     + (SP_.addOpen && !ro ? '<div class="sp-add"><b>품목 직접 추가</b><input class="sp-sel" id="spAddModel" placeholder="품번 *"><input class="sp-sel" id="spAddDesc" placeholder="Description" style="width:200px"><input class="sp-sel" id="spAddCat" placeholder="생관팀 분류 (예: Gateway)"><input class="sp-sel" id="spAddOrder" placeholder="Order (없으면 비움)"><input class="sp-sel" id="spAddQty" type="number" min="0" placeholder="수량" style="width:80px">'
       + '<label>Start *<input class="sp-sel" id="spAddStart" type="date"></label><label>End<input class="sp-sel" id="spAddEnd" type="date"></label><label>Required<input class="sp-sel" id="spAddReq" type="date"></label><label>출하요청<input class="sp-sel" id="spAddShip" type="date"></label>'
       + '<button type="button" class="btn" id="spAddSave">추가</button><button type="button" class="sp-x" id="spAddCancel" style="color:var(--muted)">닫기</button><span id="spAddErr" class="sp-err"></span></div>' : '')
     + bulk
-    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
+    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:66px;text-align:right" title="MES 최근 2년 SAP 작지 중 생산완료 / 전체">완료/작지</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
       + '<div class="sp-legend"><span><i style="background:' + SP_MESC_('') + '"></i>미하달·임시저장</span><span><i style="background:var(--bento-sky)"></i>하달됨</span><span><i style="background:var(--accent)"></i>시작·1차완료</span><span><i style="background:var(--bento-lime)"></i>생산완료</span><span>◆ Required Date</span><span>▲ 출하요청일</span><span>┆ 오늘</span><span class="sp-lg-r">긴급 = 생산완료 아님 · 작업지도서 완료 아님 · Start가 ' + SP_.days + '일 이내 · End 안 지남</span></div>'
       : '<div class="dash-note">엑셀 올리기로 Spare 생산계획(.xlsx)을 올리면 간트차트가 나타납니다.</div>');
   SP_.flash = null;
@@ -4954,7 +4977,7 @@ function spDraw_(){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches) el.querySelectorAll('.sp-tile b').forEach(b=>{ const t = b.firstChild, n = t && t.nodeType === 3 ? +t.nodeValue : 0; if(!(n > 0)) return; const s = performance.now(), f = now=>{ const p = Math.min(1, (now - s) / 800); t.nodeValue = Math.round(n * (1 - Math.pow(1 - p, 3))); if(p < 1) requestAnimationFrame(f); }; t.nodeValue = 0; requestAnimationFrame(f); }); }
   const on = (id, fn)=>{ const n = el.querySelector(id); if(n) n.onclick = fn; };
   on('#spAddBtn', ()=>{ SP_.addOpen = !SP_.addOpen; spDraw_(); const m = el.querySelector('#spAddModel'); if(m) m.focus(); });
-  on('#spAddSave', spManForm_); on('#spAddCancel', ()=>{ SP_.addOpen = false; spDraw_(); }); on('#spTpl', spGrpTemplate_);
+  on('#spMes', spMesSync_); on('#spAddSave', spManForm_); on('#spAddCancel', ()=>{ SP_.addOpen = false; spDraw_(); }); on('#spTpl', spGrpTemplate_);
   el.querySelectorAll('#spAddModel, #spAddStart').forEach(n=> n.oninput = ()=>{ const e = el.querySelector('#spAddErr'); if(e) e.textContent = ''; });
   const gf = el.querySelector('#spGrpFile'); if(gf) gf.onchange = ()=>{ const x = gf.files[0]; gf.value = ''; if(x) spGrpUpload_(x); };
   el.querySelectorAll('[data-mdel]').forEach(b=> b.onclick = ()=>{ const r = (SP_.man || []).find(x=> x.id === b.dataset.mdel); if(r && confirm('직접 추가한 품목 [' + r.model + '](Start ' + r.start + ')을 지울까요?')) spManSave_(SP_.man.filter(x=> x !== r)); });
