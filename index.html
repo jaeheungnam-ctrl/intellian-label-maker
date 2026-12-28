@@ -4737,7 +4737,7 @@ function blRows_(){ // 거른 줄(기간 + 열 검색), 일시순
    엑셀을 다시 올려도 wi_ 문서·spareplan/manual(보드에서 직접 추가한 품목)은 건드리지 않음. 생관팀 분류 = A열에 spare가 들어간 줄의 spare 뒷글자. 긴급 = 생산완료 아님 + 작업지도서 완료 아님 + Start가 오늘+N일 이내이고 End가 아직 안 지남. */
 const SP_ST_ = ['없음','작성중','검토중','완료','개정필요'], SP_STC_ = {'없음':'#8a847a','작성중':'#d08a12','검토중':'#2f7fd8','완료':'#1baf7a','개정필요':'#e34948'};
 const SP_MESC_ = m=> m==='하달됨' ? 'var(--bento-sky)' : /시작|1차완료/.test(m) ? 'var(--accent)' : m==='생산완료됨' ? 'var(--bento-lime)' : 'color-mix(in srgb, var(--muted-2) 45%, transparent)';
-const SP_ = {plan:null, wi:{}, err:'', busy:false, sel:new Set(), f:{g:'', p:'', m:'', w:'', q:'', done:false, urg:false}, days: +localStorage.getItem('ppe_sp_days_v1') || 14, by: localStorage.getItem('ppe_sp_by_v1') || ''};
+const SP_ = {plan:null, wi:{}, err:'', busy:false, sel:new Set(), f:{g:'', p:'', m:'', w:'', c:'', q:'', done:false, urg:false}, days: +localStorage.getItem('ppe_sp_days_v1') || 14, by: localStorage.getItem('ppe_sp_by_v1') || ''};
 const spKey_ = m=> 'wi_' + String(m).replace(/[\/\s.#$\[\]]/g, '_').slice(0, 140); // ponytail: 특수문자만 다른 Model은 같은 문서가 됨(드묾)
 const spToday_ = ()=>{ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const spDiff_ = (a, b)=> Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
@@ -4785,7 +4785,7 @@ async function spUpload_(file){
 }
 async function spSetWi_(model, patch){
   const o = SP_.wi[model] || {}, id = o.id || spKey_(model);
-  const v = {model, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', ...patch, by: currentUserLabel(), at: Date.now()};
+  const v = {model, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', campus: o.campus || '', ...patch, by: currentUserLabel(), at: Date.now()};
   if(patch.status === '완료' && o.status !== '완료') v.done = spToday_();
   try{ await fbCol_('spareplan').doc(id).set(v); SP_.wi[model] = {...v, id}; SP_.flash = new Set([model]); }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); }
   spDraw_();
@@ -4793,12 +4793,12 @@ async function spSetWi_(model, patch){
 async function spSetMany_(models, patch){
   if(!models.length) return;
   const show = models.slice(0, 12).join(', ') + (models.length > 12 ? ' 외 ' + (models.length - 12) + '개' : '');
-  const status = patch.status, what = status ? '작업지도서를 [' + status + ']로' : 'MODEL을 [' + (patch.grp || '미지정') + ']로';
+  const status = patch.status, what = status ? '작업지도서를 [' + status + ']로' : 'campus' in patch ? '캠퍼스를 [' + (patch.campus || '미지정') + ']로' : 'MODEL을 [' + (patch.grp || '미지정') + ']로';
   if(!confirm(models.length + '개 품번의 ' + what + ' 바꿀까요?\n\n' + show + (status === '완료' ? '\n\n완료일은 오늘(' + spToday_() + ')로 넣습니다. (이미 완료인 품번은 그대로)' : ''))) return;
   const by = currentUserLabel(), at = Date.now(), T = spToday_(), out = [];
   try{
     for(let i = 0; i < models.length; i += 400){ const b = FB.db.batch();
-      models.slice(i, i + 400).forEach(m=>{ const o = SP_.wi[m] || {}, id = o.id || spKey_(m), v = {model: m, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', ...patch, by, at}; if(status === '완료' && o.status !== '완료') v.done = T; b.set(fbCol_('spareplan').doc(id), v); out.push([m, {...v, id}]); });
+      models.slice(i, i + 400).forEach(m=>{ const o = SP_.wi[m] || {}, id = o.id || spKey_(m), v = {model: m, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: o.grp || '', campus: o.campus || '', ...patch, by, at}; if(status === '완료' && o.status !== '완료') v.done = T; b.set(fbCol_('spareplan').doc(id), v); out.push([m, {...v, id}]); });
       await b.commit(); }
   }catch(e){ alert('일부를 저장하지 못했어요: ' + (e.message || e)); }
   out.forEach(([m, v])=> SP_.wi[m] = v); SP_.flash = new Set(out.map(x=> x[0])); SP_.sel.clear(); spDraw_();
@@ -4867,7 +4867,7 @@ async function spGrpUpload_(file){
   if(!confirm(file.name + '\n\nMODEL 바뀜 ' + ch.length + '건\n' + ch.slice(0, 10).map(([p, m])=> '· ' + p + ' → ' + m).join('\n') + (ch.length > 10 ? '\n… 외 ' + (ch.length - 10) + '건' : '')
     + (bad.length ? '\n\n목록에 없는 MODEL ' + bad.length + '건은 건너뜀: ' + bad.slice(0, 5).join(', ') : '') + (unk.length ? '\n생산계획에 없는 품번 ' + unk.length + '건은 건너뜀' : '') + '\n\n서버에 저장할까요?')) return;
   const by = currentUserLabel(), at = Date.now();
-  try{ for(let i = 0; i < ch.length; i += 400){ const b = FB.db.batch(); ch.slice(i, i + 400).forEach(([p, m])=>{ const o = SP_.wi[p] || {}, id = o.id || spKey_(p), v = {model: p, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: m, by, at}; b.set(fbCol_('spareplan').doc(id), v); SP_.wi[p] = {...v, id}; }); await b.commit(); } }
+  try{ for(let i = 0; i < ch.length; i += 400){ const b = FB.db.batch(); ch.slice(i, i + 400).forEach(([p, m])=>{ const o = SP_.wi[p] || {}, id = o.id || spKey_(p), v = {model: p, status: o.status || '없음', done: o.done || '', memo: o.memo || '', grp: m, campus: o.campus || '', by, at}; b.set(fbCol_('spareplan').doc(id), v); SP_.wi[p] = {...v, id}; }); await b.commit(); } }
   catch(e){ alert('일부를 저장하지 못했어요: ' + (e.message || e)); }
   spDraw_();
 }
@@ -4925,11 +4925,11 @@ function spDraw_(){
   const el = document.getElementById('view-spareplan'); if(!el || currentView !== 'spareplan') return;
   document.querySelectorAll('.sp-pop').forEach(p=> p.remove());
   const esc = escapeHtml, F = SP_.f, P = SP_.plan || {rows: []}, all = spAll_(), T = spToday_(), ro = !!FB.viewer, S = SP_.sel;
-  const wiOf = m=> SP_.wi[m] || {status: '없음', done: '', memo: '', grp: ''}, grpOf = m=> wiOf(m).grp || '미지정', GR = (typeof MODELS !== 'undefined' && MODELS.length ? MODELS : []).filter(x=> x !== '미분류');
+  const wiOf = m=> SP_.wi[m] || {status: '없음', done: '', memo: '', grp: '', campus: ''}, grpOf = m=> wiOf(m).grp || '미지정', GR = (typeof MODELS !== 'undefined' && MODELS.length ? MODELS : []).filter(x=> x !== '미분류');
   const urg = r=> r.mes !== '생산완료됨' && wiOf(r.model).status !== '완료' && r.start && spDiff_(r.start, T) <= SP_.days && (r.end || r.start) >= T;
   const opts = k=> [...new Set(all.map(r=> r[k]).filter(Boolean))].sort();
   const live = all.filter(r=> F.done || r.mes !== '생산완료됨');
-  const base = live.filter(r=> (!F.g || (spCat_(r.g) || '(Spare 아님)') === F.g) && (!F.p || grpOf(r.model) === F.p) && (!F.m || (r.mes || '미하달') === F.m) && (!F.w || wiOf(r.model).status === F.w)
+  const base = live.filter(r=> (!F.g || (spCat_(r.g) || '(Spare 아님)') === F.g) && (!F.p || grpOf(r.model) === F.p) && (!F.m || (r.mes || '미하달') === F.m) && (!F.w || wiOf(r.model).status === F.w) && (!F.c || (F.c === '미지정' ? !wiOf(r.model).campus : (wiOf(r.model).campus === F.c || wiOf(r.model).campus === '공통')))
     && (!F.q || (r.model + ' ' + r.order + ' ' + r.desc).toLowerCase().includes(F.q.toLowerCase())));
   // 품번당 1줄: 앞으로 남은(End 안 지난) 계획 중 가장 이른 것, 없으면 가장 이른 계획
   const one = [], firstOf = new Map(); base.slice().sort((a, b)=> (((a.end || a.start || '') < T) - ((b.end || b.start || '') < T)) || (a.start || '9999').localeCompare(b.start || '9999')).forEach(r=>{ const f = firstOf.get(r.model); if(f) f.more++; else { const x = {...r, more: 0}; firstOf.set(r.model, x); one.push(x); } });
@@ -4943,7 +4943,7 @@ function spDraw_(){
   let head = ''; for(let i = 0; i < nd; i += 7){ const d = spAdd_(t0, i); head += '<span class="sp-wk" style="left:' + i * PX + 'px;width:' + 7 * PX + 'px">W' + wk(d) + ' <small>' + d.slice(5).replace('-', '/') + '</small></span>'; }
   const xOf = d=> spDiff_(d, t0) * PX, tx = xOf(T);
   // 묶어 보기: MODEL / 생관팀 분류별로 나눠 보여줌(묶음 안은 긴급·Start 순 그대로, 미지정·Spare 아님은 맨 뒤)
-  const gKey = SP_.by === 'p' ? r=> grpOf(r.model) : SP_.by === 'g' ? r=> spCat_(r.g) || '(Spare 아님)' : null, gCnt = new Map();
+  const gKey = SP_.by === 'p' ? r=> grpOf(r.model) : SP_.by === 'g' ? r=> spCat_(r.g) || '(Spare 아님)' : SP_.by === 'c' ? r=> wiOf(r.model).campus || '미지정' : null, gCnt = new Map();
   if(gKey){ const kk = k=> (k === '미지정' || k === '(Spare 아님)' ? '\uffff' : '') + k; list.forEach(r=> gCnt.set(gKey(r), (gCnt.get(gKey(r)) || 0) + 1)); list.sort((a, b)=> kk(gKey(a)).localeCompare(kk(gKey(b)))); }
   const rowsHtml = list.map((r, i)=> (gKey && (i === 0 || gKey(list[i - 1]) !== gKey(r)) ? '<tr class="sp-gh"><td class="sp-l"><b>' + esc(gKey(r)) + '</b><small>' + gCnt.get(gKey(r)) + '개 품번</small></td><td></td></tr>' : '') + (()=>{
     const w = wiOf(r.model), u = urg(r), dd = r.start ? spDiff_(r.start, T) : null, M = esc(r.model);
@@ -4959,13 +4959,14 @@ function spDraw_(){
       + '<span class="sp-c sp-cat" style="width:96px" title="' + esc(r.g) + '">' + (spCat_(r.g) ? esc(spCat_(r.g)) : '<i>Spare 아님</i>') + '</span>'
       + '<span class="sp-c sp-num" style="width:40px;text-align:right">' + r.qty + '</span>' + (()=>{ const c = SP_.mes && SP_.mes.m[r.model]; return '<span class="sp-c sp-num sp-hist" style="width:66px;text-align:right"' + (c ? ' title="SAP 작지 ' + c[0] + '건 중 생산완료 ' + c[1] + '건"><b>' + c[1] + '</b>/' + c[0] : (SP_.mes ? ' title="최근 2년 MES 작지 없음"><i>작지 없음</i>' : '>')) + '</span>'; })()
       + '<span class="sp-c" style="width:104px"><select class="sp-in sp-grp' + (w.grp ? '' : ' none') + '" data-wi="' + M + '" data-k="grp"' + (ro ? ' disabled' : '') + '><option value="">MODEL 지정</option>' + [...new Set(GR.concat(w.grp ? [w.grp] : []))].map(g=> '<option' + (w.grp === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></span>'
+      + '<span class="sp-c" style="width:74px"><select class="sp-in sp-grp' + (w.campus ? '' : ' none') + '" data-wi="' + M + '" data-k="campus"' + (ro ? ' disabled' : '') + ' title="캠퍼스 (추천 = MODEL 설정 기준)"><option value="">' + (campusSuggest_(w.grp) ? '추천 ' + campusSuggest_(w.grp) : '캠퍼스') + '</option>' + CAMPUS_OPTS_.map(c=> '<option' + (w.campus === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></span>'
       + '<span class="sp-c" style="width:92px"><button type="button" class="sp-st on" style="--c:' + SP_STC_[w.status] + '"' + (ro ? ' disabled' : ' data-pick="' + M + '"') + '>' + w.status + (ro ? '' : ' ▾') + '</button></span>'
       + '<span class="sp-c" style="width:122px"><input type="date" class="sp-in" data-wi="' + M + '" data-k="done" value="' + esc(w.done) + '"' + (ro ? ' disabled' : '') + '></span>'
       + '<span class="sp-c" style="width:130px"><input class="sp-in" data-wi="' + M + '" data-k="memo" value="' + esc(w.memo) + '" placeholder="메모"' + (ro ? ' disabled' : '') + ' title="' + esc(w.memo) + '"></span></td>'
       + '<td class="sp-tl" title="' + esc(tip) + '"><div style="width:' + W + 'px">' + bar + mk(r.req, 'sp-req', '◆') + mk(r.ship, 'sp-ship', '▲') + (tx >= 0 && tx < W ? '<i class="sp-now" style="left:' + tx + 'px"></i>' : '') + '</div></td></tr>';
   })()).join('');
   const tile = (k, label, n, sub, on)=> '<button type="button" class="sp-tile' + (on ? ' on' : '') + (k === 'urg' ? ' hot' : '') + '" data-tile="' + k + '"><span>' + label + '</span><b>' + n + '</b><small>' + sub + '</small></button>';
-  const bulk = S.size ? '<div class="sp-bulk"><b>' + S.size + '개 품번 선택</b>' + SP_ST_.map(s=> '<button type="button" class="sp-st' + (s === '완료' ? ' on' : '') + '" data-bulk="' + s + '" style="--c:' + SP_STC_[s] + '">' + (s === '완료' ? '✓ 일괄 완료' : s) + '</button>').join('') + '<select class="sp-sel" id="spBulkGrp"><option value="">MODEL 일괄 지정…</option>' + GR.map(g=> '<option>' + esc(g) + '</option>').join('') + '<option value="-">(MODEL 지우기)</option></select>' + '<button type="button" class="sp-x" id="spClr">선택 해제</button><button type="button" class="sp-del" id="spDel">🗑 선택 삭제</button></div>' : '';
+  const bulk = S.size ? '<div class="sp-bulk"><b>' + S.size + '개 품번 선택</b>' + SP_ST_.map(s=> '<button type="button" class="sp-st' + (s === '완료' ? ' on' : '') + '" data-bulk="' + s + '" style="--c:' + SP_STC_[s] + '">' + (s === '완료' ? '✓ 일괄 완료' : s) + '</button>').join('') + '<select class="sp-sel" id="spBulkGrp"><option value="">MODEL 일괄 지정…</option>' + GR.map(g=> '<option>' + esc(g) + '</option>').join('') + '<option value="-">(MODEL 지우기)</option></select><select class="sp-sel" id="spBulkCamp"><option value="">캠퍼스 일괄 지정…</option>' + CAMPUS_OPTS_.map(c=> '<option>' + c + '</option>').join('') + '<option value="-">(캠퍼스 지우기)</option></select>' + '<button type="button" class="sp-x" id="spClr">선택 해제</button><button type="button" class="sp-del" id="spDel">🗑 선택 삭제</button></div>' : '';
   el.innerHTML = '<div class="sp-tiles">'
     + tile('all', '진행 중 생산계획', one.length, '품번 기준 · Order ' + base.length + '건', !F.urg && !F.w)
     + tile('urg', '작업지도서 긴급', nUrg, '생산 시작 ' + SP_.days + '일 이내', F.urg)
@@ -4974,16 +4975,16 @@ function spDraw_(){
     + '<div class="mbc-bar sp-bar0">'
     + (ro ? '' : '<label class="btn" style="cursor:pointer">⬆ 엑셀 올리기<input type="file" id="spFile" accept=".xlsx,.xlsm,.xls" hidden></label><button type="button" class="sp-sel sp-act" id="spMes"' + (SP_.mesBusy ? ' disabled' : '') + ' title="MES에서 품번별 SAP 작지 수·완료 수를 다시 받습니다(사내망에서만)">' + (SP_.mesBusy ? '⏳ MES 조회 중 ' + SP_.mesBusy : '🔄 MES 이력 갱신') + '</button><button type="button" class="sp-sel sp-act" id="spAddBtn">+ 품목 추가</button><button type="button" class="sp-sel sp-act" id="spTpl">⬇ MODEL 양식 받기</button><label class="sp-sel sp-act">⬆ MODEL 양식 올리기<input type="file" id="spGrpFile" accept=".xlsx" hidden></label>')
     + '<input class="sp-sel sp-q" data-f="q" value="' + esc(F.q) + '" placeholder="🔍 품번·Order 찾기">'
-    + sel('p', 'MODEL', GR.concat(['미지정'])) + sel('g', '생관팀 분류', [...new Set(all.map(r=> spCat_(r.g)).filter(Boolean))].sort().concat(['(Spare 아님)'])) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_)
+    + sel('p', 'MODEL', GR.concat(['미지정'])) + sel('g', '생관팀 분류', [...new Set(all.map(r=> spCat_(r.g)).filter(Boolean))].sort().concat(['(Spare 아님)'])) + sel('m', 'MES', [...new Set(all.map(r=> r.mes || '미하달'))].sort()) + sel('w', '작업지도서', SP_ST_) + sel('c', '캠퍼스', ['C1', 'C2', '공통', '미지정'])
     + '<label class="sp-chk"><input type="checkbox" data-f="done"' + (F.done ? ' checked' : '') + '> 생산완료 보기</label>'
-    + '<span class="sp-by">묶어 보기' + [['', '없음'], ['p', 'MODEL별'], ['g', '생관팀 분류별']].map(([k, l])=> '<button type="button" class="sp-st' + (SP_.by === k ? ' on' : '') + '" data-by="' + k + '" style="--c:var(--ink)">' + l + '</button>').join('') + '</span>'
+    + '<span class="sp-by">묶어 보기' + [['', '없음'], ['p', 'MODEL별'], ['c', '캠퍼스별'], ['g', '생관팀 분류별']].map(([k, l])=> '<button type="button" class="sp-st' + (SP_.by === k ? ' on' : '') + '" data-by="' + k + '" style="--c:var(--ink)">' + l + '</button>').join('') + '</span>'
     + '<label class="sp-chk">긴급 기준 <select class="sp-sel" id="spDays">' + [7, 14, 21, 30].map(n=> '<option value="' + n + '"' + (SP_.days === n ? ' selected' : '') + '>' + n + '일</option>').join('') + '</select></label>'
     + '<span class="mbc-right">' + (SP_.err ? '<b style="color:#e34948">' + esc(SP_.err) + '</b>' : P.at ? '마지막 올림 ' + esc(new Date(P.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' · ' + esc(P.by || '') : '아직 올린 엑셀이 없어요') + (SP_.mes ? '<br>MES 이력 ' + esc(new Date(SP_.mes.at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'})) + ' 기준' : '<br>MES 이력 아직 안 받음') + '</span></div>'
     + (SP_.addOpen && !ro ? '<div class="sp-add"><b>품목 직접 추가</b><input class="sp-sel" id="spAddModel" placeholder="품번 *"><input class="sp-sel" id="spAddDesc" placeholder="Description" style="width:200px"><input class="sp-sel" id="spAddCat" placeholder="생관팀 분류 (예: Gateway)"><input class="sp-sel" id="spAddOrder" placeholder="Order (없으면 비움)"><input class="sp-sel" id="spAddQty" type="number" min="0" placeholder="수량" style="width:80px">'
       + '<label>Start *<input class="sp-sel" id="spAddStart" type="date"></label><label>End<input class="sp-sel" id="spAddEnd" type="date"></label><label>Required<input class="sp-sel" id="spAddReq" type="date"></label><label>출하요청<input class="sp-sel" id="spAddShip" type="date"></label>'
       + '<button type="button" class="btn" id="spAddSave">추가</button><button type="button" class="sp-x" id="spAddCancel" style="color:var(--muted)">닫기</button><span id="spAddErr" class="sp-err"></span></div>' : '')
     + bulk
-    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:66px;text-align:right" title="MES 최근 2년 SAP 작지 중 생산완료 / 전체">완료/작지</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
+    + (all.length ? '<div class="sp-scroll"><table class="sp-t"><thead><tr><th class="sp-l"><span class="sp-c" style="width:30px">' + (ro ? '' : '<input type="checkbox" id="spAll" title="보이는 품번 모두 선택"' + (allSel ? ' checked' : '') + '>') + '</span><span class="sp-c" style="width:58px">긴급</span><span class="sp-c" style="width:180px">품번</span><span class="sp-c" style="width:96px">생관팀 분류</span><span class="sp-c" style="width:40px;text-align:right">수량</span><span class="sp-c" style="width:66px;text-align:right" title="MES 최근 2년 SAP 작지 중 생산완료 / 전체">완료/작지</span><span class="sp-c" style="width:104px">MODEL</span><span class="sp-c" style="width:74px">캠퍼스</span><span class="sp-c" style="width:92px">작업지도서</span><span class="sp-c" style="width:122px">완료일</span><span class="sp-c" style="width:130px">메모</span></th><th class="sp-tl"><div style="width:' + W + 'px">' + head + '</div></th></tr></thead><tbody>' + (rowsHtml || '<tr><td class="sp-l" colspan="2" style="padding:20px;color:var(--muted)">조건에 맞는 줄이 없어요</td></tr>') + '</tbody></table></div>'
       + '<div class="sp-legend"><span><i style="background:' + SP_MESC_('') + '"></i>미하달·임시저장</span><span><i style="background:var(--bento-sky)"></i>하달됨</span><span><i style="background:var(--accent)"></i>시작·1차완료</span><span><i style="background:var(--bento-lime)"></i>생산완료</span><span>◆ Required Date</span><span>▲ 출하요청일</span><span>┆ 오늘</span><span class="sp-lg-r">긴급 = 생산완료 아님 · 작업지도서 완료 아님 · Start가 ' + SP_.days + '일 이내 · End 안 지남</span></div>'
       : '<div class="dash-note">엑셀 올리기로 Spare 생산계획(.xlsx)을 올리면 간트차트가 나타납니다.</div>');
   SP_.flash = null;
@@ -5005,6 +5006,7 @@ function spDraw_(){
   const ca = el.querySelector('#spAll'); if(ca) ca.onchange = ()=>{ visM.forEach(m=> ca.checked ? S.add(m) : S.delete(m)); spDraw_(); };
   el.querySelectorAll('[data-bulk]').forEach(b=> b.onclick = ()=> spSetMany_([...S], {status: b.dataset.bulk}));
   const bg = el.querySelector('#spBulkGrp'); if(bg) bg.onchange = ()=>{ const v = bg.value; if(v) spSetMany_([...S], {grp: v === '-' ? '' : v}); bg.value = ''; };
+  const bc = el.querySelector('#spBulkCamp'); if(bc) bc.onchange = ()=>{ const v = bc.value; if(v) spSetMany_([...S], {campus: v === '-' ? '' : v}); bc.value = ''; };
   el.querySelectorAll('[data-by]').forEach(b=> b.onclick = ()=>{ SP_.by = b.dataset.by; SP_.anim = 1; try{ localStorage.setItem('ppe_sp_by_v1', SP_.by); }catch(_){} spDraw_(); });
   const cl = el.querySelector('#spClr'); if(cl) cl.onclick = ()=>{ S.clear(); spDraw_(); };
   const dl = el.querySelector('#spDel'); if(dl) dl.onclick = ()=> spDelSel_([...S]);
