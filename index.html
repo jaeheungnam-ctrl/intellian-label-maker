@@ -202,6 +202,16 @@
   /* GUEST(조회만): 수정용 버튼을 숨기고, 저장 시도 시 안내 */
   body.guest-mode #addTaskBtn, body.guest-mode .advance-btn, body.guest-mode .quick-assign, body.guest-mode #manageUsersBtn{display:none !important;}
   body.guest-mode .card{cursor:default;}
+  .ck-prog{display:flex; align-items:center; gap:6px; margin-top:6px; font-size:11px; color:var(--muted); font-weight:600;}
+  .ck-prog b{flex:1; height:4px; border-radius:3px; background:var(--border-soft); overflow:hidden;}
+  .ck-prog i{display:block; height:100%; border-radius:3px; background:var(--card-accent, var(--accent)); transition:width .5s ease;}
+  .ck-prog.ck-full i{background:#16a34a;}
+  .hist-list{max-height:170px; overflow:auto; font-size:12.5px; margin-bottom:12px;}
+  .hist-row{padding:3px 0; border-bottom:1px dashed var(--border-soft);}
+  .ver-bar{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:99999; background:#1f2937; color:#fff; padding:10px 14px; border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.3); font-size:13.5px; font-weight:600; display:flex; gap:10px; align-items:center; animation:verIn .45s cubic-bezier(.2,1.4,.4,1);}
+  .ver-bar .go{border:0; border-radius:8px; padding:6px 12px; font-weight:700; cursor:pointer; background:#facc15; color:#1f2937;}
+  .ver-bar .x{border:0; background:transparent; color:#fff; opacity:.7; cursor:pointer; padding:6px;}
+  @keyframes verIn{from{opacity:0; transform:translate(-50%, 24px);}}
   .guest-modal-note{margin:0 0 10px; padding:8px 12px; border-radius:10px; background:var(--accent-tint); color:var(--ink); font-size:12.8px; font-weight:700;}
   #guestNotice{position:fixed; left:50%; bottom:24px; transform:translate(-50%, 20px); z-index:9600; background:var(--ink); color:var(--surface); padding:10px 16px; border-radius:10px; font-size:13px; box-shadow:0 10px 30px rgba(0,0,0,.3); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:calc(100vw - 32px);}
   #guestNotice.show{opacity:1; transform:translate(-50%, 0);}
@@ -2933,6 +2943,7 @@ function applyServerTasks(serverTasks){
   [...boardSync.pendingDeletes].forEach(id=>{ if(!serverIds.has(id)) boardSync.pendingDeletes.delete(id); }); // 이미 지워짐
   [...boardSync.taskServerSnapshot.keys()].forEach(id=>{ if(!serverIds.has(id)){ boardSync.taskServerSnapshot.delete(id); boardSync.taskUpdatedAt.delete(id); } });
   TASKS = next;
+  histSnap_();
   boardSync.lastKnownTasksJson = known;
   // 이 PC 사본 저장이 브라우저 저장 한도를 넘어도 연결은 끊지 않음(서버가 원본). 넘치면 오래된 사본을 지워 보낼 목록·기준값 저장 자리를 남김 — 2026-12-21 'exceeded the quota'로 끊김
   try{ localStorage.setItem(boardLocalKey(STORAGE_KEY,true), JSON.stringify(TASKS)); }catch(e){ console.warn('[이 PC 업무 사본 저장 못 함 — 저장 공간 부족]', e.message); try{ localStorage.removeItem(boardLocalKey(STORAGE_KEY,true)); }catch(_){} }
@@ -2975,6 +2986,7 @@ async function connectBoardShared(){
     if(boardSync.authBannerOn) setBoardAuthBanner(false);
     // revision은 서버 목록을 "실제로 반영했을 때만" 기록한다(반영을 미뤘으면 다음 확인 때 다시 받아 반영).
     boardSync.revision = applyServerTasks(taskState.tasks) ? taskState.revision : null;
+    if(applyAutomationRules()) persist(true); // 관리자 PC가 보드를 열 때 서버 최신판 기준으로 한 번
     // 설정·활동 로그: 이 PC에서 바꾸고 아직 못 보낸 것은 내 값을 유지하고, 나머지는 서버 최신값으로.
     const cfg = boardSync.outboxConfig || {};
     if(!cfg.users) USERS = configState.users;
@@ -3223,7 +3235,9 @@ function setTaskStatus(t, newStatus){
     // 수동으로 지정했던 장기 지연을 벗어나면 추적 플래그를 리셋 (이후엔 자동 규칙이 새로 판단)
     t.delayReason = null;
     t.delayOverrideAt = null;
-  } else if(newStatus === '완료'){
+  }
+  // 완료는 어느 단계에서 오든 항상 완료일=오늘 (예전엔 장기 지연에서 바로 완료하면 빠졌음 — 2026-12-28)
+  if(newStatus === '완료'){
     t.delayReason = null;
     t.delayOverrideAt = null;
     t.endDate = todayDateStr();
@@ -3281,6 +3295,7 @@ async function undoLastAction(){
 async function deleteTaskWithConfirm(id){
   const t = TASKS.find(x=>x.id===id);
   if(!t) return;
+  if(denyEdit_(t)) return;
   const commentCount = (t.comments||[]).length;
   const ok = confirm(
     `"${t.title}" 업무를 삭제하시겠습니까?\n\n`+
@@ -3348,6 +3363,7 @@ function pickDoneAssignee_(t){
 async function moveTaskToStatus(id, newStatus){
   const t = TASKS.find(x=>x.id===id);
   if(!t || t.status===newStatus || !STATUS_ORDER.includes(newStatus)) return;
+  if(denyEdit_(t)) return;
   if(newStatus==='완료'){ const who = await pickDoneAssignee_(t); if(!who) return; t.assignee = who; }
   const prevStatus = t.status, prevDelayReason = t.delayReason, prevDelayOverrideAt = t.delayOverrideAt;
   setTaskStatus(t, newStatus);
@@ -3361,6 +3377,7 @@ async function advanceStatus(id){
   if(!t) return;
   const next = nextStatusOf(t.status);
   if(!next) return;
+  if(denyEdit_(t)) return;
   if(next==='완료'){ const who = await pickDoneAssignee_(t); if(!who) return; t.assignee = who; }
   const prevStatus = t.status, prevDelayReason = t.delayReason, prevDelayOverrideAt = t.delayOverrideAt;
   setTaskStatus(t, next);
@@ -3372,6 +3389,7 @@ async function advanceStatus(id){
 
 // 수신일 기준 6개월 경과 시 자동 장기지연, 자동지연→수동이동 후 2주 경과 시 재자동복귀
 function applyAutomationRules(){
+  if(!fbIsSuperAdmin_()) return false; // 관리자(재흥) PC에서만 — 여러 PC가 동시에 돌리면 중복 기록·충돌 (2026-12-28)
   const now = Date.now();
   let changed = false;
   TASKS.forEach(t=>{
@@ -4323,6 +4341,7 @@ async function loadTasks(){
     const res = await window.storage.get(STORAGE_KEY, true);
     if(res && res.value){
       TASKS = JSON.parse(res.value);
+      histSnap_();
       const changed = migrateTasks();
       if(changed) await persist(true);
       return;
@@ -4356,6 +4375,7 @@ function migrateTasks(){
 
 let saveTimer = null;
 async function persist(silent){
+  histRecord_();
   const ind = document.getElementById('syncIndicator');
   const txt = document.getElementById('syncText');
   if(!silent){ ind.classList.add('saving'); txt.textContent = '저장 중…'; }
@@ -7305,6 +7325,76 @@ function campusPickInit_(root, onPick){
     draw();
   });
 }
+/* ===== 권한·이관 이력·체크 진행·새 버전 알림 (2026-12-28) ===== */
+function canEditTask_(t){
+  if(IS_GUEST) return false;
+  if(!t || fbIsSuperAdmin_() || isBoardAdmin_()) return true;
+  const me = currentUser();
+  return t.authorId === currentUserId || !!(me && t.assignee === me.name);
+}
+function denyEdit_(t){
+  if(canEditTask_(t)) return false;
+  alert('작성자·담당자·관리자만 고칠 수 있어요. (코멘트는 누구나 남길 수 있어요)');
+  return true;
+}
+let HSNAP_ = null;
+const histKey_ = t=> JSON.stringify([t.status || '', t.assignee || '']);
+function histSnap_(){ HSNAP_ = new Map(TASKS.map(t=> [t.id, histKey_(t)])); }
+function histRecord_(){ // 저장 직전: 지난 저장 이후 바뀐 상태·담당자를 t.history에 남김(카드마다 최근 100건)
+  if(IS_GUEST) return;
+  if(!HSNAP_){ histSnap_(); return; }
+  const by = (currentUser() && currentUser().name) || '', at = Date.now();
+  TASKS.forEach(t=>{
+    const prev = HSNAP_.get(t.id), now = histKey_(t);
+    if(prev === now) return;
+    const h = Array.isArray(t.history) ? t.history.slice() : [];
+    if(prev === undefined) h.push({at, by, k:'create', to: t.status || ''});
+    else{
+      const [ps, pa] = JSON.parse(prev);
+      if(ps !== (t.status || '')) h.push({at, by: (t.status === '장기 지연' && t.delayReason === 'auto') ? '자동' : by, k:'status', from: ps, to: t.status || ''});
+      if(pa !== (t.assignee || '')) h.push({at, by, k:'assignee', from: pa, to: t.assignee || ''});
+    }
+    t.history = h.slice(-100);
+  });
+  histSnap_();
+}
+function histHtml_(t){
+  const h = (t.history || []).slice().reverse();
+  if(!h.length) return '';
+  const p = n=> String(n).padStart(2, '0');
+  const f = ms=>{ const d = new Date(ms); return p(d.getFullYear() % 100) + '/' + p(d.getMonth()+1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  const row = e=> e.k === 'create' ? '등록 (' + escapeHtml(e.to) + ')'
+    : (e.k === 'assignee' ? '담당자 ' : '상태 ') + escapeHtml(e.from || '미배정') + ' → <b>' + escapeHtml(e.to || '미배정') + '</b>';
+  return '<div class="section-title">이관·상태 이력 <span class="muted-cell" style="font-weight:400;">(' + h.length + '건)</span></div><div class="hist-list">'
+    + h.map(e=> '<div class="hist-row"><span class="muted-cell">' + f(e.at) + '</span> ' + row(e) + ' <span class="muted-cell">· ' + escapeHtml(e.by || '') + '</span></div>').join('') + '</div>';
+}
+function checkProg_(t){
+  const items = checklistFor(t.type, t) || [];
+  if(!items.length) return '';
+  const d = items.filter(a=> t.actionItems && t.actionItems[a.key]).length;
+  return '<div class="ck-prog' + (d === items.length ? ' ck-full' : '') + '" title="체크리스트 ' + d + '/' + items.length + '"><b><i style="width:' + Math.round(d * 100 / items.length) + '%"></i></b><span>체크 ' + d + '/' + items.length + '</span></div>';
+}
+(function verWatch_(){ // 서버에 더 새 판이 올라오면 새로고침 알림 (여러 명이 쓰므로)
+  if(!/^https?:$/.test(location.protocol)) return;
+  const mine = new Date(document.lastModified).getTime();
+  let shown = false;
+  const check = async ()=>{
+    if(shown || !mine) return;
+    try{
+      const r = await fetch(location.pathname + '?v=' + Date.now(), {method: 'HEAD', cache: 'no-store'});
+      const lm = new Date(r.headers.get('last-modified') || 0).getTime();
+      if(!(lm > mine + 5000)) return;
+      shown = true;
+      const b = document.createElement('div'); b.className = 'ver-bar';
+      b.innerHTML = '🔔 새 버전(패치)이 올라왔어요 — 새로고침해 주세요 <button type="button" class="go">새로고침</button><button type="button" class="x" title="30분 뒤 다시 알림">✕</button>';
+      b.querySelector('.go').onclick = ()=> location.reload();
+      b.querySelector('.x').onclick = ()=>{ b.remove(); setTimeout(()=> shown = false, 30*60*1000); };
+      document.body.appendChild(b);
+    }catch(e){}
+  };
+  setTimeout(check, 20000); setInterval(check, 3*60*1000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) check(); });
+})();
 function filteredTasks(){
   const q = filter.q.trim().toLowerCase();
   return TASKS.filter(t=>{
@@ -7706,6 +7796,7 @@ function cardHtml(t){
         <span class="doc">${taskLinkHtml(t)}</span>
         <span class="k-assignee">${assigneeUser? avatarHtml(assigneeUser,17) : ''}${t.assignee? escapeHtml(t.assignee): '미배정'}</span>
       </div>
+      ${!isSummary ? checkProg_(t) : ''}
       ${(!isSummary && author) ? `
       <div class="card-author">
         ${avatarHtml(author,16)}<span style="color:${author.color}; font-weight:600;">${escapeHtml(author.name)}</span><span class="muted-cell">작성</span>
@@ -8077,6 +8168,11 @@ function goToTypeChecklistSettings_(type){
 }
 function renderChecklistSettings(){
   const body = document.getElementById('settingsBody');
+  if(!(fbIsSuperAdmin_() || isBoardAdmin_())) setTimeout(()=>{ // 체크리스트 항목은 관리자만 (2026-12-28)
+    body.querySelectorAll('input,select,textarea,button').forEach(el=> el.disabled = true);
+    body.querySelectorAll('[draggable="true"]').forEach(el=> el.draggable = false);
+    body.insertAdjacentHTML('afterbegin', '<p class="guest-modal-note">🔒 체크리스트 항목은 관리자만 바꿀 수 있어요</p>');
+  }, 0);
   const types = Object.keys(CHECKLISTS);
   body.innerHTML = `
     <p class="settings-desc" style="max-width:640px;">업무유형(유형)별로 액션 아이템 체크리스트가 다르게 적용됩니다. 이미 진행 중인 업무는 겹치는 항목의 체크 상태를 유지합니다.</p>
@@ -8523,6 +8619,7 @@ function openDetail(id){
         ${actionItemsHtml}
       </div>
 
+      ${histHtml_(t)}
       <div class="section-title">코멘트</div>
       <div class="comments-list" id="commentsList">
         ${(t.comments && t.comments.length) ? t.comments.map(c=>{
@@ -8858,6 +8955,12 @@ function openDetail(id){
     modal.querySelectorAll('[contenteditable="true"]').forEach(el=>el.setAttribute('contenteditable','false'));
     const note = document.createElement('div'); note.className = 'guest-modal-note'; note.textContent = 'GUEST — 조회만 가능합니다';
     modal.prepend(note);
+  } else if(!canEditTask_(t)){
+    // 남의 업무: 코멘트만 가능(작성자·담당자·관리자만 고침) — 2026-12-28
+    modal.querySelectorAll('input,select,textarea,button').forEach(el=>{ if(!el.closest('.modal-x') && !el.matches('#newComment,#addCommentBtn,.comment-delete-btn')) el.disabled = true; });
+    modal.querySelectorAll('[contenteditable="true"]').forEach(el=>{ if(!el.matches('#newComment')) el.setAttribute('contenteditable','false'); });
+    const note = document.createElement('div'); note.className = 'guest-modal-note'; note.textContent = '🔒 작성자·담당자·관리자만 고칠 수 있어요 — 코멘트는 남길 수 있어요';
+    modal.prepend(note);
   }
   // 접속 표시: 이 카드를 연 것을 알리고(편집 중이던 같은 카드를 다시 그린 경우는 편집 중 유지), 다른 사람 표시를 그린다.
   setPresence_(id, (PRESENCE.taskId===id && PRESENCE.mode==='edit') ? 'edit' : 'view');
@@ -9104,16 +9207,16 @@ function openPlmReview_(res){
         author: currentUserLabel(), authorId: currentUserId, comments: [], delayReason: null, delayOverrideAt: null
       });
     });
-    toUpdate.forEach(({existing, plm})=>{
+    toUpdate.filter(({existing})=> canEditTask_(existing)).forEach(({existing, plm})=>{
       if(plm.receivedDate) existing.receivedDate = plm.receivedDate;
       if(plm.assignDate) existing.assignDate = plm.assignDate;
       if(plm.bomRecvDate) existing.bomRecvDate = plm.bomRecvDate;
       if(plm.endDate) existing.endDate = plm.endDate;
       if(plm.link && !existing.link) existing.link = plm.link;
     });
-    toWait.forEach(({existing})=>{ existing.status = '업무할당 완료'; });
+    toWait.filter(({existing})=> canEditTask_(existing)).forEach(({existing})=>{ existing.status = '업무할당 완료'; });
     // PLM에서 모든 활동이 끝난 건은 보드도 '완료'로 — 완료일은 PLM 완료일(사용자 2026-12-21)
-    const doneNow = statusDiffs.filter(d=> d.plm.done && d.existing.status !== '완료');
+    const doneNow = statusDiffs.filter(d=> d.plm.done && d.existing.status !== '완료' && canEditTask_(d.existing));
     doneNow.forEach(({existing, plm})=>{ setTaskStatus(existing, '완료'); if(plm.endDate) existing.endDate = plm.endDate; });
     applyAutomationRules();
     await persist();
@@ -9221,7 +9324,7 @@ function openExcelReview(toCreate, toUpdate){
       TASKS.unshift(nt);
       createdTasks.push(nt);
     }
-    toUpdate.forEach(({existing, patch})=>{
+    toUpdate.filter(({existing})=> canEditTask_(existing)).forEach(({existing, patch})=>{
       if(patch.title) existing.title = patch.title;
       if(patch.assignee) existing.assignee = patch.assignee;
       if(patch.dueRequest) existing.dueRequest = patch.dueRequest;
