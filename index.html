@@ -1021,6 +1021,19 @@ body:has(#mbcFull) .mbc-live:not(.mbc-full-in){display:none;}
 
 .sp-grp{font-weight:700; cursor:pointer;} .sp-grp.none{color:var(--muted-2); font-weight:400;} .sp-bulk .sp-sel{padding:4px 10px; font-size:12px;}
 .sp-act{cursor:pointer; font-weight:600;} .sp-add{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 16px; margin-bottom:10px; background:var(--surface); border:1px solid var(--border); border-radius:16px; font-size:12.5px;} .sp-add label{display:inline-flex; align-items:center; gap:4px; color:var(--muted);} .sp-add .btn{padding:6px 16px;} .sp-err{color:#e34948; font-size:12px;} .sp-cat{color:var(--muted); font-size:12px;} .sp-cat i{color:var(--muted-2);} .sp-man{font-size:10.5px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:0 6px;} .sp-mdel{border:0; background:transparent; color:var(--muted-2); cursor:pointer; font-size:11px; margin-left:4px;} .sp-mdel:hover{color:#e34948;}
+.campus-sw{display:inline-flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--border); border-radius:999px; background:var(--surface); font-size:12px; margin-left:auto; margin-right:12px;}
+.campus-sw > span{padding:0 6px 0 8px; color:var(--muted); font-weight:600;}
+.campus-sw button{border:0; background:transparent; color:var(--muted); padding:5px 12px; border-radius:999px; font:inherit; cursor:pointer; transition:background .18s, color .18s, transform .18s;}
+.campus-sw button:hover{transform:translateY(-1px); color:var(--ink);}
+.campus-sw button.on{background:var(--ink); color:var(--surface);}
+.cp-tag{display:inline-block; margin-right:5px; padding:0 6px; border-radius:999px; font-size:10.5px; font-weight:700; vertical-align:1px; color:#fff; background:#6b7280;}
+.cp-tag.cp-c1{background:#2f6fdf;} .cp-tag.cp-c2{background:#16a37a;} .cp-tag.cp-all{background:#8b5cf6;}
+.cp-pick{display:flex; flex-wrap:wrap; align-items:center; gap:5px;}
+.cp-btn{border:1px solid var(--border); background:var(--surface); color:var(--ink); padding:6px 14px; border-radius:999px; font:inherit; font-size:12.5px; cursor:pointer;}
+.cp-btn.on{background:var(--ink); color:var(--surface); border-color:var(--ink);}
+.cp-sug{border:1px dashed var(--accent); background:var(--accent-tint); color:var(--accent); padding:5px 11px; border-radius:999px; font:inherit; font-size:12px; cursor:pointer; animation:cpSug 1.6s ease-in-out infinite;}
+@keyframes cpSug{0%,100%{box-shadow:0 0 0 0 rgba(255,107,61,.35);} 50%{box-shadow:0 0 0 5px rgba(255,107,61,0);}}
+.mc-sel{margin-left:8px; border:1px solid var(--border); border-radius:7px; padding:3px 6px; font-size:12px; background:var(--surface); color:var(--ink);}
 .bq-scroll{overflow:auto; max-height:calc(100vh - 230px); min-height:240px;} #view-bomqty > .mbc-bar{position:sticky; top:0; z-index:6; background:var(--paper); padding:8px 0; margin-bottom:8px;} .bq-fr{display:inline-flex; align-items:center; gap:3px; cursor:pointer;} .bq-fr input{margin:0; cursor:pointer;}
 .bq-tbl{table-layout:fixed; border-collapse:collapse; font-size:12px;}
 .bq-tbl th{position:sticky; top:0; z-index:2; text-align:left; font-weight:700; font-size:11px; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--border); background:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:grab; user-select:none;}
@@ -1679,6 +1692,7 @@ body.guest-mode #addPreAppliedBtn{display:none !important;}
         <h1 id="pageTitle">업무 프로세스 안내</h1>
         <div class="sub" id="pageSub">신규/변경 자재 등록 요청이 접수된 뒤 완료까지 거치는 단계입니다.</div>
       </div>
+      <div class="campus-sw" id="campusSw" style="display:none"></div>
       <div class="save-status" id="saveStatusTop" title=""><span class="save-status-dot"></span><span id="saveStatusTopText">저장 상태 확인 중…</span><button type="button" class="login-top-btn" id="loginTopBtn" hidden>🏢 회사 계정으로 로그인</button></div>
     </div>
 
@@ -1854,7 +1868,7 @@ function fbAttach_(){
     const rv = snap.docs.find(d=>d.id==='bomReview'); FB.bomReview = rv ? (rv.data().items||{}) : {};
     const mm = snap.docs.find(d=>d.id==='mbomMail'); FB.mbomMail = mm ? (mm.data().items||{}) : {}; if(typeof mbcDraw_ === 'function' && currentView === 'mbomcheck') mbcDraw_();
     if((FB.configSynced & 2) && snap.docChanges().every(c=>c.doc.id==='bomSupply' || c.doc.id==='bomReview' || c.doc.id==='mbomMail')) return; // BOM 비교 이력·검토 답만 바뀌면 보드는 다시 그리지 않음
-    snap.docs.forEach(d=>{ if(d.id==='models') FB.config.models = d.data().list||[]; if(d.id==='checklists') FB.config.checklists = d.data().map||{}; if(d.id==='printers') FB.config.printers = d.data().list||[]; });
+    snap.docs.forEach(d=>{ if(d.id==='models') FB.config.models = d.data().list||[]; if(d.id==='checklists') FB.config.checklists = d.data().map||{}; if(d.id==='printers') FB.config.printers = d.data().list||[]; if(d.id==='modelCampus') FB.modelCampus = d.data().items||{}; });
     cfgDone(2); fbConfigChanged_();
   }, onErr('config')));
   fbAttachActivity_(onErr('activity'));
@@ -6466,6 +6480,7 @@ function renderCurrent(){
   document.getElementById('view-preapplied').style.display = currentView==='preapplied' ? '' : 'none';
   document.getElementById('pageTitle').textContent = TITLES[currentView][0];
   document.getElementById('pageSub').textContent = TITLES[currentView][1];
+  campusSwDraw_();
   // 비활성 화면의 이전 내용은 비워서, id가 겹치는 요소(검색창/필터/버튼 등)가 문서에 동시에 존재하지 않게 함
   const sections = ['view-dashboard','view-board','view-list','view-ecostats','view-announce','view-notif','view-settings','view-mesorder','view-preapplied'];
   // view-labeldata는 iframe으로 별도 앱을 담고 있어 비울 때마다 초기화되면 안 되므로 sections 목록에 포함하지 않음
@@ -6512,7 +6527,7 @@ function ecsYmd_(d){ return d ? d.getFullYear() + '-' + String(d.getMonth()+1).p
 function ecsData_(){
   const t0 = new Date(); if(!ecsFrom_) ecsFrom_ = t0.getFullYear() + '-01-01'; if(!ecsTo_) ecsTo_ = ecsYmd_(t0);
   const from = parseDueDate(ecsFrom_), to = parseDueDate(ecsTo_), today = new Date(); today.setHours(0,0,0,0);
-  const allM = TASKS.filter(t=> t.type === ecsTab_).map(t=>{
+  const allM = TASKS.filter(t=> t.type === ecsTab_ && campusOk_(t)).map(t=>{
     const recv = parseDueDate(ecsStartOf_(t)), end = parseDueDate(t.endDate), done = t.status === '완료';
     return {t, recv, end, done, days: (done && recv && end && end >= recv) ? Math.round((end - recv) / 864e5) : null, age: (!done && recv) ? Math.round((today - recv) / 864e5) : null};
   });
@@ -6748,7 +6763,7 @@ function ecsExportXlsx_(D){
   const rowOf = x=> ({'번호':x.t.docNumber || '', '제목':x.t.title || '', 'MODEL':x.t.model || '', '담당자':x.t.assignee || '', [ecsStartLabel_() + '일']:fmtD(x.recv), '업무 할당 수신일':x.t.assignDate || '', 'BOM 변경 수신일':x.t.bomRecvDate || '', '완료일':x.done ? fmtD(x.end) : '', '소요일':x.days ?? '', '경과일(남은 건)':x.age ?? '', '상태':x.t.status || ''});
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.openList.slice().sort((a,b)=> (b.age ?? -1) - (a.age ?? -1)).map(rowOf)), '남은건');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.doneList.concat(D.openList).sort((a,b)=> (b.recv || 0) - (a.recv || 0)).map(rowOf)), '전체목록');
-  XLSX.writeFile(wb, '설계변경현황_' + label + (ecsModels_.length ? '_' + ecsModels_.join('+') : '') + '_' + ecsFrom_ + '_' + ecsTo_ + '.xlsx');
+  XLSX.writeFile(wb, '설계변경현황_' + (CAMPUS_ !== 'all' ? CAMPUS_ + '_' : '') + label + (ecsModels_.length ? '_' + ecsModels_.join('+') : '') + '_' + ecsFrom_ + '_' + ecsTo_ + '.xlsx');
 }
 // PDF: 브라우저 인쇄("PDF로 저장")로 이 화면만, 밝은 색으로, 애니메이션은 끝난 상태·차트는 인쇄 폭으로 다시 그려서 찍는다
 function ecsPrint_(){
@@ -6782,7 +6797,7 @@ function renderDashboard(){
   const gMonthStart=new Date(today.getFullYear(),today.getMonth()+dashboardGanttMonthOffset,1);
   const gMonthEnd=new Date(gMonthStart.getFullYear(),gMonthStart.getMonth()+1,0);
   const gDays=Array.from({length:gMonthEnd.getDate()},(_,i)=>new Date(gMonthStart.getFullYear(),gMonthStart.getMonth(),i+1));
-  const tasksO=TASKS.filter(t=>dashboardAssignee==='all'||(t.assignee||'미배정')===dashboardAssignee);
+  const tasksO=TASKS.filter(t=>campusOk_(t)&&(dashboardAssignee==='all'||(t.assignee||'미배정')===dashboardAssignee));
   const dashModels=modelList_(TASKS);
   dashboardModels=dashboardModels.filter(m=>dashModels.includes(m));
   const tasks=dashboardModels.length?tasksO.filter(t=>modelsOf(t.model).some(m=>dashboardModels.includes(m))):tasksO;
@@ -7259,9 +7274,39 @@ function setupModelCombobox(inputEl){
   inputEl.addEventListener('input', ()=> renderList(inputEl.value));
   document.addEventListener('click', (e)=>{ if(!wrapper.contains(e.target)) list.style.display = 'none'; });
 }
+/* ===== 캠퍼스(C1/C2/공통): 업무마다 직접 선택, MODEL 설정의 캠퍼스로 추천, 위쪽 스위치로 PLM 화면 조회 ===== */
+const CAMPUS_OPTS_ = ['C1', 'C2', '공통'];
+let CAMPUS_ = (()=>{ try{ return localStorage.getItem('ppe_campus_v1') || 'all'; }catch(e){ return 'all'; } })();
+// 스위치 C1 → C1 + 공통 업무, 미지정 → 캠퍼스 안 정한 업무
+const campusOk_ = t=> CAMPUS_ === 'all' || (CAMPUS_ === '미지정' ? !t.campus : (t.campus === CAMPUS_ || t.campus === '공통'));
+const campusNorm_ = v=>{ v = String(v == null ? '' : v).trim().toUpperCase(); return v === 'C1' || v === 'C2' ? v : /공통|BOTH|ALL/.test(v) ? '공통' : ''; };
+// MODEL 설정의 캠퍼스로 추천: MODEL들이 한 캠퍼스면 그것, 서로 다르면 공통
+function campusSuggest_(modelStr){ const M = FB.modelCampus || {}, c = [...new Set(modelsOf(modelStr || '').map(m=> M[m]).filter(Boolean))]; return c.length === 1 ? c[0] : c.length > 1 ? '공통' : ''; }
+const campusTag_ = t=> t.campus ? '<span class="cp-tag cp-' + (t.campus === '공통' ? 'all' : t.campus.toLowerCase()) + '">' + escapeHtml(t.campus) + '</span>' : '';
+function campusSwDraw_(){
+  const el = document.getElementById('campusSw'); if(!el) return;
+  const on = ['dashboard', 'board', 'list', 'ecostats'].includes(currentView); el.style.display = on ? '' : 'none'; if(!on) return;
+  el.innerHTML = '<span>캠퍼스</span>' + [['all', '전체'], ['C1', 'C1'], ['C2', 'C2'], ['미지정', '미지정']].map(([k, l])=> '<button type="button" data-cs="' + k + '" class="' + (CAMPUS_ === k ? 'on' : '') + '">' + l + '</button>').join('');
+  el.querySelectorAll('[data-cs]').forEach(b=> b.onclick = ()=>{ CAMPUS_ = b.dataset.cs; try{ localStorage.setItem('ppe_campus_v1', CAMPUS_); }catch(e){} renderCurrent(); });
+}
+function campusPickHtml_(id, cur, modelId){
+  return '<div class="cp-pick" data-model="' + modelId + '"><input type="hidden" id="' + id + '" value="' + escapeHtml(cur || '') + '">'
+    + CAMPUS_OPTS_.map(c=> '<button type="button" class="cp-btn' + (cur === c ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>').join('') + '<span class="cp-hint"></span></div>';
+}
+function campusPickInit_(root, onPick){
+  root.querySelectorAll('.cp-pick').forEach(p=>{
+    const inp = p.querySelector('input'), mi = root.querySelector('#' + p.dataset.model), hint = p.querySelector('.cp-hint');
+    const draw = ()=>{ const sg = campusSuggest_(mi ? mi.value : ''); hint.innerHTML = sg && sg !== inp.value ? '<button type="button" class="cp-sug" data-v="' + sg + '" title="MODEL 설정에 정해 둔 캠퍼스">추천 ' + sg + '</button>' : ''; };
+    const set = v=>{ inp.value = v; p.querySelectorAll('.cp-btn').forEach(b=> b.classList.toggle('on', b.dataset.v === v)); draw(); if(onPick) onPick(v); };
+    p.addEventListener('click', e=>{ const b = e.target.closest('[data-v]'); if(!b) return; set(b.classList.contains('cp-btn') && b.dataset.v === inp.value ? '' : b.dataset.v); });  // 고른 것 다시 누르면 비움
+    if(mi){ mi.addEventListener('input', draw); mi.addEventListener('change', ()=> setTimeout(draw, 0)); }
+    draw();
+  });
+}
 function filteredTasks(){
   const q = filter.q.trim().toLowerCase();
   return TASKS.filter(t=>{
+    if(!campusOk_(t)) return false;
     if(filter.model!=='all' && !modelsOf(t.model).includes(filter.model)) return false;
     if(filter.type!=='all' && t.type!==filter.type) return false;
     if(filter.assignee!=='all' && (t.assignee||'미배정')!==filter.assignee) return false;
@@ -7650,7 +7695,7 @@ function cardHtml(t){
       <div class="badges">
         ${isNewTask(t)? '<span class="k-new-badge">NEW</span>' : ''}
         <span class="k-tag" style="background:${tc.t}; color:${tc.c}">${t.type}</span>
-        ${(!isSummary && t.model)? `<span class="k-tag" style="background:var(--border-soft); color:var(--muted)">${escapeHtml(t.model)}</span>` : ''}
+        ${(!isSummary && t.model)? `<span class="k-tag" style="background:var(--border-soft); color:var(--muted)">${escapeHtml(t.model)}</span>` : ''}${!isSummary ? campusTag_(t) : ''}
         ${dueBadgeHtml(t)}
         ${!isSummary ? unreadBadgeHtml(t) : ''}
       </div>
@@ -7732,7 +7777,7 @@ function renderList(){
               return `
                 <tr data-id="${t.id}">
                   <td><span class="tag" style="background:${tc.t}; color:${tc.c}">${t.type}</span></td>
-                  <td class="td-title">${escapeHtml(t.title)}</td>
+                  <td class="td-title">${campusTag_(t)}${escapeHtml(t.title)}</td>
                   <td class="mono muted-cell">${taskLinkHtml(t)} ${unreadBadgeHtml(t)}</td>
                   <td>${t.assignee
                       ? `<span class="assignee-badge"><span class="avatar">${initials(t.assignee)}</span>${escapeHtml(t.assignee)}</span>`
@@ -7963,11 +8008,11 @@ function renderModelSettings(){
   body.innerHTML = `
     <div class="panel" style="max-width:560px;">
       <h3>MODEL 목록</h3>
-      <p class="settings-desc">여기 등록된 MODEL이 업무 등록·수정 시 자동완성 목록으로 나타납니다.</p>
+      <p class="settings-desc">여기 등록된 MODEL이 업무 등록·수정 시 자동완성 목록으로 나타납니다. 캠퍼스를 정해 두면 업무에서 캠퍼스를 고를 때 <b>추천</b>으로 보여 줍니다(자동으로 바꾸지는 않음).</p>
       <div class="settings-item-list">
         ${MODELS.length ? MODELS.map(m=>`
           <div class="settings-item-row">
-            <span>${escapeHtml(m)} <span class="muted-cell">(${usageCount(m)}건에서 사용 중)</span></span>
+            <span>${escapeHtml(m)} <span class="muted-cell">(${usageCount(m)}건에서 사용 중)</span><select class="mc-sel" data-model="${escapeHtml(m)}" title="이 MODEL의 기본 캠퍼스(추천용)"><option value="">캠퍼스 —</option>${CAMPUS_OPTS_.map(c=>`<option ${(FB.modelCampus||{})[m]===c?'selected':''}>${c}</option>`).join('')}</select></span>
             <button class="closebtn removeModelBtn" data-model="${escapeHtml(m)}" title="삭제">✕</button>
           </div>
         `).join('') : `<div class="comment-empty">등록된 MODEL이 없습니다.</div>`}
@@ -7978,6 +8023,10 @@ function renderModelSettings(){
       </div>
     </div>
   `;
+  body.querySelectorAll('.mc-sel').forEach(sel=> sel.addEventListener('change', async ()=>{
+    const map = {...(FB.modelCampus || {})}; if(sel.value) map[sel.dataset.model] = sel.value; else delete map[sel.dataset.model];
+    try{ await fbCol_('config').doc('modelCampus').set({items: map}); FB.modelCampus = map; }catch(e){ alert('저장하지 못했어요: ' + (e.message || e)); renderModelSettings(); }
+  }));
   body.querySelectorAll('.removeModelBtn').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       const m = btn.dataset.model;
@@ -8402,6 +8451,10 @@ function openDetail(id){
           <input type="text" id="fModel" value="${escapeHtml(t.model)}" placeholder="여러 개면 쉼표로 (예: GGS, SPARE)">
         </div>
         <div class="field">
+          <label>캠퍼스</label>
+          ${campusPickHtml_('fCampus', t.campus || '', 'fModel')}
+        </div>
+        <div class="field">
           <label>상태</label>
           <select id="fStatus">
             ${STATUS_ORDER.map(s=>`<option value="${s}" ${t.status===s?'selected':''}>${s}</option>`).join('')}
@@ -8521,7 +8574,7 @@ function openDetail(id){
     const before=JSON.parse(JSON.stringify(t));
     mutate(t);
     await persist();
-    const labels={title:'제목',type:'유형',model:'MODEL',assignee:'담당자',dueRequest:'완료요청일',receivedDate:'수신일',endDate:'완료일',note:'비고',ecnStep:'ECN STEP 1',actionItems:'체크 항목',materialLists:'신규자재 목록',partNumber:'품번',link:'업무 링크',preAppliedDocNo:'선적용 문서번호',subMdmLinks:'하위자재 MDM 링크'};
+    const labels={title:'제목',type:'유형',model:'MODEL',campus:'캠퍼스',assignee:'담당자',dueRequest:'완료요청일',receivedDate:'수신일',endDate:'완료일',note:'비고',ecnStep:'ECN STEP 1',actionItems:'체크 항목',materialLists:'신규자재 목록',partNumber:'품번',link:'업무 링크',preAppliedDocNo:'선적용 문서번호',subMdmLinks:'하위자재 MDM 링크'};
     const changedKeys=Object.keys(labels).filter(key=>JSON.stringify(before[key])!==JSON.stringify(t[key]));
     if(changedKeys.length){
       // 필드명만 나열하면(예: "비고을(를) 변경했습니다") 나중에 로그를 봐도 무엇을 어떻게 고쳤는지 알 수
@@ -8549,6 +8602,7 @@ function openDetail(id){
     });
   }
   setupModelCombobox(modal.querySelector('#fModel'));
+  campusPickInit_(modal, v=> commit(task=>{ task.campus = v; }));
   modal.querySelector('#fType').addEventListener('change', async e=>{ await commit(task=>{ task.type = e.target.value; }); openDetail(id); }); // 유형을 바꾸면 액션 아이템도 그 유형 것으로 바로 다시 그림
   modal.querySelector('#fModel').addEventListener('change', e=> commit(task=>{ task.model = normModel(e.target.value); ensureModelKnown(task.model); }));
   modal.querySelector('#fStatus').addEventListener('change', async e=>{
@@ -8844,13 +8898,13 @@ function inferTypeFromDoc(doc){
 // 일괄등록용 엑셀 양식 다운로드 — handleExcelImport()가 읽는 컬럼명과 정확히 일치시켜서,
 // 이 양식을 채워 그대로 업로드하면(과거에 이미 끝난 업무 포함) 바로 반영되도록 한다.
 function downloadExcelImportTemplate(){
-  const header = ['번호','문서 제목','MODEL','유형','담당자','상태','요청일','수신일','완료일','비고'];
-  const sample1 = ['NPO-2509-001','예시) 신규자재 SAP 등록 요청','GMDSS','MDM','User 1','완료','2026/09/01','2026/09/01','2026/09/05','과거에 이미 끝난 업무도 이렇게 상태를 "완료"로 적으면 이력으로 등록됩니다'];
-  const sample2 = ['E00-2509-002','예시) 진행 중인 ECO 건','VSAT C1','ECO','User 2','진행 중','2026/09/10','2026/09/08','',''];
-  const noteRow = ['※ 상태는 다음 중 하나: '+STATUS_ORDER.join(' / '),'','유형: '+Object.keys(TYPE_META).join(' / '),'','','','날짜는 YYYY/MM/DD','','',''];
+  const header = ['번호','문서 제목','MODEL','캠퍼스','유형','담당자','상태','요청일','수신일','완료일','비고'];
+  const sample1 = ['NPO-2509-001','예시) 신규자재 SAP 등록 요청','GMDSS','C2','MDM','User 1','완료','2026/09/01','2026/09/01','2026/09/05','과거에 이미 끝난 업무도 이렇게 상태를 "완료"로 적으면 이력으로 등록됩니다'];
+  const sample2 = ['E00-2509-002','예시) 진행 중인 ECO 건','VSAT','C1','ECO','User 2','진행 중','2026/09/10','2026/09/08','',''];
+  const noteRow = ['※ 상태는 다음 중 하나: '+STATUS_ORDER.join(' / '),'','','캠퍼스: C1 / C2 / 공통 (비워도 됨)','유형: '+Object.keys(TYPE_META).join(' / '),'','','','날짜는 YYYY/MM/DD','','',''];
   const aoa = [header, sample1, sample2, [], noteRow];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{wch:14},{wch:32},{wch:10},{wch:8},{wch:10},{wch:10},{wch:11},{wch:11},{wch:11},{wch:30}];
+  ws['!cols'] = [{wch:14},{wch:32},{wch:10},{wch:8},{wch:8},{wch:10},{wch:10},{wch:11},{wch:11},{wch:11},{wch:30}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '업무일괄등록');
   XLSX.writeFile(wb, '업무_일괄등록_양식.xlsx');
@@ -8893,7 +8947,8 @@ async function handleExcelImport(file){
       const dueRequest = excelDateToStr(r['요청일'] ?? r['완료요청일'] ?? '');
       const receivedDate = excelDateToStr(r['수신일'] ?? '');
       const endDate = excelDateToStr(r['완료일'] ?? r['종료일'] ?? '');
-      const model = String(r['MODEL'] ?? r['모델'] ?? '').trim();
+       const model = String(r['MODEL'] ?? r['모델'] ?? '').trim();
+      const campus = campusNorm_(r['캠퍼스'] ?? r['CAMPUS'] ?? r['Campus'] ?? '');
       const note = String(r['비고'] ?? '').trim();
       // 상태/유형은 양식에 정해진 값과 정확히 일치할 때만 반영하고, 아니면 기존 방식(신규=시작 전, 문서번호로 유형 추정)대로 둔다.
       const statusRaw = String(r['상태'] ?? '').trim();
@@ -8905,7 +8960,7 @@ async function handleExcelImport(file){
       if(existing){
         toUpdate.push({ existing, patch:{title, assignee, dueRequest, receivedDate, endDate, status, note} });
       } else {
-        toCreate.push({ doc, title: title || doc, assignee, dueRequest, receivedDate, endDate, type, model, status, note });
+        toCreate.push({ doc, title: title || doc, assignee, dueRequest, receivedDate, endDate, type, model, campus, status, note });
       }
     });
 
@@ -9143,6 +9198,7 @@ function openExcelReview(toCreate, toUpdate){
         id: 't' + Date.now() + Math.random().toString(36).slice(2,7),
         title: c.title,
         model: c.model || '미분류',
+        campus: c.campus || '',
         assignee: c.assignee,
         docNumber: c.doc,
         note: c.note || '',
@@ -9713,7 +9769,11 @@ function openAddForm(){
         </div>
         <div>
           <label>MODEL</label>
-          <input type="text" id="nModel" placeholder="예: GMDSS, VSAT C1 …">
+          <input type="text" id="nModel" placeholder="예: GMDSS, VSAT …">
+        </div>
+        <div>
+          <label>캠퍼스</label>
+          ${campusPickHtml_('nCampus', '', 'nModel')}
         </div>
         <div>
           <label>담당자</label>
@@ -9767,6 +9827,7 @@ function openAddForm(){
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   setupModelCombobox(document.getElementById('nModel'));
+  campusPickInit_(document.getElementById('nModel').closest('.form-grid') || document);
   ['nDue','nReceived'].forEach(id=> attachDatePicker(modal.querySelector('#'+id).closest('.date-picker-field')));
   ['nTitle','nType','nModel','nDoc','nDue','nReceived','nStatus','nNote'].forEach(id=> clearAutoFilledOnEdit(document.getElementById(id)));
   dropzone.addEventListener('click', ()=> fileInput.click());
@@ -9855,6 +9916,7 @@ async function createTaskFromForm(){
     model,
     assignee: document.getElementById('nAssignee').value.trim(),
     docNumber: document.getElementById('nDoc').value.trim(),
+    campus: (document.getElementById('nCampus') || {}).value || '',
     link: document.getElementById('nLink').value.trim(),
     partNumber: document.getElementById('nPartNumber').value.trim(),
     note: document.getElementById('nNote').value.trim(),
