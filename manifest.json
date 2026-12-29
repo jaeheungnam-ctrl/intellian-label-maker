@@ -1,6 +1,6 @@
 {
-  "name": "생산기술팀 업무 프로세스 보드",
-  "short_name": "업무 보드",
+  "name": "BOM Work Hub · BOM 업무 허브",
+  "short_name": "BOM Hub",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#2f6f4f",
