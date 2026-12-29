@@ -4744,7 +4744,7 @@ const blEco_ = no=> (BL_.eco || {})[String(no || '').trim().toUpperCase()] || nu
 const blSap_ = d=> (d.s === 'check' ? '저장됨 · 다시 읽은 내용 다름(SAP 확인) ' : '저장됨 ') + (d.why || d.sap || '');
 const blMemo_ = d=> (BL_.memo[d.runId] || []).map(m=> m.text).join(' / ');
 // 표의 열 — [키, 제목, 값, 검색칸 있음]
-const BL_COLS_ = [['at', '일시', d=> blTime_(d.at), 1], ['mode', '모드', d=> d.mode || '', 1], ['werks', '플랜트', d=> d.werks || '', 1], ['alt', 'Alt BOM', d=> d.alt || '1', 1], ['aennr', 'ECO', d=> d.aennr || '', 1], ['doc', '문서번호', d=> ecoDoc_(d.aennr), 1], ['ecod', '적용일자', d=> ecoDay_((blEco_(d.aennr) || {}).date), 1],
+const BL_COLS_ = [['at', '일시', d=> blTime_(d.at), 1], ['mode', '모드', d=> d.mode || '', 1], ['werks', '플랜트', d=> d.werks || '', 1], ['alt', 'Alt BOM', d=> d.alt || '1', 1], ['aennr', 'ECO', d=> d.aennr || '', 1], ['ecod', '적용일자', d=> ecoDay_((blEco_(d.aennr) || {}).date), 1],
   ['p', '모품번', d=> d.p || '', 1], ['c', '자품번', blC_, 1], ['a', '작업', d=> BL_ACT_[d.a] || d.a || '', 1], ['q', '수량', d=> (d.f !== '' && d.f != null ? d.f + '→' : '') + (d.q ?? ''), 0], ['u', '단위', d=> d.u || '', 0],
   ['s', 'SAP 결과', blSap_, 1], ['by', '실행한 사람', d=> d.by || '', 1], ['m', '메모', blMemo_, 1]];
 function blRows_(){ // 거른 줄(기간 + 열 검색), 일시순
