@@ -343,6 +343,8 @@
     background:var(--card-accent, var(--muted-2));
   }
   .card{padding-left:16px;}
+  .col-body .card{content-visibility:auto; contain-intrinsic-size:auto 183px; flex-shrink:0;} /* 화면 밖 카드는 그리지 않음 */
+  .col-body .card.card-summary{contain-intrinsic-size:auto 54px;}
   .card:hover{box-shadow:var(--shadow-2);}
   .card.dragging{opacity:.4; cursor:grabbing;}
   .card .badges{display:flex; gap:5px; margin-bottom:8px; flex-wrap:wrap; align-items:center;}
@@ -7621,16 +7623,20 @@ function renderBoard(){
   el.querySelectorAll('.col-body, .delay-sublist').forEach(z=>{
     if(z.dataset.status) scrollMemo[z.dataset.status] = z.scrollTop;
   });
+  // 화면 밖 카드는 그리지 않아 높이를 모름 → 지금 높이를 새 카드에 이어 줘야 보던 스크롤 위치가 안 밀림(상세/요약을 바꿀 때는 제외)
+  const cardH = new Map([...el.querySelectorAll('.card[data-id]')].filter(c=>c.classList.contains('card-summary') === (boardCardMode==='summary')).map(c=>[c.dataset.id, c.getBoundingClientRect().height]));
   // 상태가 바뀐 카드 찾기(다음 단계 버튼·끌어놓기·상세 창·다른 사람의 변경 모두) → 다시 그린 뒤 예전 자리에서 새 자리로 날려 보낸다
   const motion = typeof gsap !== 'undefined' && typeof Flip !== 'undefined' && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(motion) gsap.registerPlugin(Flip); // body가 생긴 뒤에 등록해야 함(head에서 등록하면 Flip 초기화가 깨짐) — 여러 번 불러도 무해
   const prevStatus = boardLastStatus_;
   boardLastStatus_ = new Map(TASKS.map(t=>[t.id, t.status]));
   const moved = prevStatus ? TASKS.filter(t=>prevStatus.has(t.id) && prevStatus.get(t.id)!==t.status).map(t=>t.id) : [];
-  let flipState = null; const flying = [];
+  let flipState = null, flipIds_ = new Set(); const flying = [];
   if(motion && moved.length && moved.length <= 10){ // 한꺼번에 많이 바뀌면(데이터 이전 등) 그냥 다시 그림
     try{
-      flipState = Flip.getState(el.querySelectorAll('.card[data-id]'));
+      // 화면에 보이는 카드만 계산(전부 하면 900장 넘을 때 이동 1번에 2~3초 멈춤)
+      flipState = Flip.getState([...el.querySelectorAll('.card[data-id]')].filter(c=>{ const r=c.getBoundingClientRect(), z=c.parentElement.closest('.col-body').getBoundingClientRect(); return r.bottom>z.top && r.top<z.bottom && r.bottom>0 && r.top<innerHeight; }));
+      flipIds_ = new Set(flipState.targets.map(c=>c.dataset.id));
       moved.forEach(id=>{ const old = el.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if(old) flying.push({id, node:old, rect:old.getBoundingClientRect()}); });
     }catch(err){ console.warn('보드 애니메이션 준비 실패(무시하고 그냥 그림)', err); flipState = null; flying.length = 0; }
   }
@@ -7683,6 +7689,8 @@ function renderBoard(){
   wrap.insertAdjacentHTML('beforeend', `<div class="board ${boardCardMode==='summary'?'board-summary':''}">${cols}</div>`);
   el.innerHTML = '';
   el.appendChild(wrap);
+  const card0 = el.querySelector('.card[data-id]'), cs0 = card0 && getComputedStyle(card0), pad = cs0 ? parseFloat(cs0.paddingTop) + parseFloat(cs0.paddingBottom) : 0;
+  if(cardH.size) el.querySelectorAll('.card[data-id]').forEach(c=>{ const h = cardH.get(c.dataset.id); if(h > pad) c.style.containIntrinsicHeight = `auto ${h - pad}px`; });
   wrap.querySelectorAll('.board-viewmode button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       boardCardMode = btn.dataset.mode;
@@ -7695,7 +7703,7 @@ function renderBoard(){
   if(flipState) try{
     const movedSet = new Set(moved);
     // 그대로 있는 카드들은 빈자리를 메우며 부드럽게 미끄러짐
-    Flip.from(flipState, {targets:[...el.querySelectorAll('.card[data-id]')].filter(c=>!movedSet.has(c.dataset.id)), duration:.45, ease:'power2.inOut'});
+    Flip.from(flipState, {targets:[...el.querySelectorAll('.card[data-id]')].filter(c=>!movedSet.has(c.dataset.id) && flipIds_.has(c.dataset.id)), duration:.45, ease:'power2.inOut'});
     // 옮겨진 카드는 예전 카드를 화면 위에 띄워 새 자리까지 날려 보낸 뒤, 진짜 카드를 보여줌
     flying.forEach(f=>{
       const dest = el.querySelector(`.card[data-id="${CSS.escape(f.id)}"]`);
