@@ -8460,7 +8460,7 @@ function openDetail(id){
   const modal = document.getElementById('modal');
   modal.dataset.taskId = t.id; // 선적용 업무 새 등록 후 이 화면의 토글을 곧바로 갱신하기 위한 참조
   const isUrl = /^https?:\/\//.test(t.docNumber||'');
-  if(migrateActionItemsForType(t)) persist(true);
+  if((IS_GUEST || canEditTask_(t)) && migrateActionItemsForType(t)) persist(true); // 고칠 권한 없는 사람이 열 때 저장하면 서버 규칙(07~)이 거절해 코멘트까지 막힘
   const checklistItems = checklistFor(t.type, t);
   const actionItemHtml_ = a=>{
     const checked = !!t.actionItems[a.key];
